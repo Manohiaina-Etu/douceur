@@ -1,0 +1,49 @@
+/composer.lock
+/.vscode/
+/.vagrant/
+/.runway-creds.json
+/app/config/config.php
+/database.sqlite
+/app/cache/*
+!/app/cache/.gitkeep
+/app/log/*
+!/app/log/.gitkeep
+/phpunit.xml
+/clover.xml
+
+# Dépendances Composer
+/vendor/
+
+# Environnement et secrets locaux
+.env
+.env.*
+!.env.example
+
+# Base de données SQLite locale et fichiers journaux SQLite
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Cache, logs et fichiers temporaires
+/storage/
+/cache/
+*.log
+
+# Outils de test / analyse générés localement
+/.phpunit.result.cache
+/coverage/
+
+# Éditeurs et IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Fichiers système (Windows / Laragon / macOS / Linux)
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
