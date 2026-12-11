@@ -4,12 +4,20 @@
  * Application routes.
  *
  * @var \flight\net\Router $router
- * @var \flight\Engine<object> $app
+ * @var \flight\Engine $app
  * @var \App\Utils\Config $config
  */
 
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\AuthController;
+use App\Controller\AccessController;
+use App\Controller\CustomerController;
+use App\Controller\CategoryController;
+use App\Controller\ProductController;
+use App\Middleware\AuthenticatedMiddleware;
+use App\Middleware\ManagerRoleMiddleware;
+use App\Middleware\AdminRoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
@@ -19,6 +27,65 @@ $router->group('', function (Router $router) use ($config) {
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
+        $router->get('/register', [AuthController::class, 'showRegister']);
+        $router->post('/register', [AuthController::class, 'register']);
+        $router->get('/login', [AuthController::class, 'showLogin']);
+        $router->post('/login', [AuthController::class, 'login']);
+        $router->post('/logout', [AuthController::class, 'logout'])
+            ->addMiddleware(AuthenticatedMiddleware::class);
+
+        $router->get('/dashboard', [AccessController::class, 'dashboard'])
+            ->addMiddleware(AuthenticatedMiddleware::class);
+        $router->get('/management', [AccessController::class, 'management'])
+            ->addMiddleware([
+                AuthenticatedMiddleware::class,
+                ManagerRoleMiddleware::class,
+            ]);
+        $router->get('/admin', [AccessController::class, 'administration'])
+            ->addMiddleware([
+                AuthenticatedMiddleware::class,
+                AdminRoleMiddleware::class,
+            ]);
+
+        $router->group('/customers', function (Router $router) {
+            $router->get('', [CustomerController::class, 'index']);
+            $router->get('/new', [CustomerController::class, 'createForm']);
+            $router->post('', [CustomerController::class, 'create']);
+            $router->get('/@id:[0-9]+', [CustomerController::class, 'show']);
+            $router->get('/@id:[0-9]+/edit', [CustomerController::class, 'editForm']);
+            $router->post('/@id:[0-9]+/update', [CustomerController::class, 'update']);
+
+            $router->get('/@id:[0-9]+/delete', [CustomerController::class, 'confirmDelete'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->post('/@id:[0-9]+/delete', [CustomerController::class, 'delete'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+        }, [AuthenticatedMiddleware::class]);
+
+        $router->group('/categories', function (Router $router) {
+            $router->get('', [CategoryController::class, 'index']);
+            $router->get('/new', [CategoryController::class, 'createForm'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->post('', [CategoryController::class, 'create'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->get('/@id:[0-9]+/edit', [CategoryController::class, 'editForm'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->post('/@id:[0-9]+/update', [CategoryController::class, 'update'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+        }, [AuthenticatedMiddleware::class]);
+
+        $router->group('/products', function (Router $router) {
+            $router->get('', [ProductController::class, 'index']);
+            $router->get('/new', [ProductController::class, 'createForm'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->post('', [ProductController::class, 'create'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->get('/@id:[0-9]+', [ProductController::class, 'show']);
+            $router->get('/@id:[0-9]+/edit', [ProductController::class, 'editForm'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->post('/@id:[0-9]+/update', [ProductController::class, 'update'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+        }, [AuthenticatedMiddleware::class]);
+
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
 
@@ -27,4 +94,9 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         });
     }
+
+    $router->get('/hello/@name', function(string $name) {
+        echo '<h1>Hello ' . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . ' !</h1>';
+    });
+
 }, [SecurityHeadersMiddleware::class]);

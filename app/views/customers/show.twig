@@ -1,0 +1,28 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ customer.full_name }} — Clients — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <p class="muted"><a href="{{ base_url }}customers">← Retour aux clients</a></p>
+    <p class="eyebrow">Fiche client</p>
+    <h1>{{ customer.full_name }}</h1>
+    <p class="muted">Coordonnées et informations enregistrées dans votre carnet.</p>
+    <dl>
+        <dt>Téléphone</dt>
+        <dd>{{ customer.phone ?: 'Non renseigné' }}</dd>
+        <dt>E-mail</dt>
+        <dd>{{ customer.email ?: 'Non renseigné' }}</dd>
+        <dt>Notes</dt>
+        <dd>{{ customer.notes ?: 'Aucune note' }}</dd>
+        <dt>Créé le</dt>
+        <dd>{{ customer.created_at }}</dd>
+    </dl>
+    <div class="access-actions">
+        <a class="button" href="{{ base_url }}customers/{{ customer.id }}/edit">Modifier la fiche</a>
+        {% if role in ['manager', 'admin'] %}
+            <a class="button button-secondary" href="{{ base_url }}customers/{{ customer.id }}/delete">Supprimer</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

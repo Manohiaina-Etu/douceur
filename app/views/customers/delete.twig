@@ -1,0 +1,17 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Confirmer la suppression — Clients — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <p class="eyebrow">Action à confirmer</p>
+    <h1>Confirmer la suppression</h1>
+    <p>Voulez-vous vraiment supprimer le client <strong>{{ customer.full_name }}</strong> ?</p>
+    <p class="muted">Le client sera retiré des listes, mais conservé dans la base pour préserver l'historique des commandes.</p>
+    <form method="post" action="{{ base_url }}customers/{{ customer.id }}/delete">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        <button class="button-danger" type="submit">Confirmer la suppression</button>
+        <a class="button button-secondary" href="{{ base_url }}customers/{{ customer.id }}">Annuler</a>
+    </form>
+</section>
+{% endblock %}

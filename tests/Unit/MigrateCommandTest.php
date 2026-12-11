@@ -130,6 +130,64 @@ class MigrateCommandTest extends TestCase
         $this->assertCount(2, $names);
     }
 
+    public function testDouceurMigrationCreatesSchemaAndSeed(): void
+    {
+        $config = new Config([
+            'database' => [
+                'driver' => 'sqlite',
+                'file_path' => $this->dbPath,
+            ],
+        ]);
+
+        $db = DatabaseFactory::create($config);
+        $migration = dirname(__DIR__, 2) . '/migrations/20261211000000_create_douceur_tables.sql';
+        $sql = file_get_contents($migration);
+        $this->assertNotFalse($sql);
+
+        $command = new MigrateCommand([]);
+        $method = new \ReflectionMethod(MigrateCommand::class, 'splitSql');
+        $method->setAccessible(true);
+        /** @var array<int,string> $statements */
+        $statements = $method->invoke($command, $sql);
+
+        foreach ($statements as $statement) {
+            $db->exec($statement);
+        }
+
+        $expectedTables = [
+            'users',
+            'customers',
+            'categories',
+            'products',
+            'orders',
+            'order_lines',
+            'audit_logs',
+        ];
+
+        foreach ($expectedTables as $table) {
+            $count = $db->fetchField(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?",
+                [$table]
+            );
+            $this->assertSame(1, (int) $count, 'Missing table: ' . $table);
+        }
+
+        $this->assertSame(3, (int) $db->fetchField('SELECT COUNT(*) FROM users'));
+        $this->assertSame(4, (int) $db->fetchField('SELECT COUNT(*) FROM customers'));
+        $this->assertSame(6, (int) $db->fetchField('SELECT COUNT(*) FROM order_lines'));
+
+        $foreignKeysRows = $db->fetchAll('PRAGMA foreign_keys');
+        $this->assertCount(1, $foreignKeysRows);
+        $this->assertSame(1, (int) ($foreignKeysRows[0]['foreign_keys'] ?? 0));
+
+        $adminHash = $db->fetchField(
+            'SELECT password_hash FROM users WHERE email = ?',
+            ['admin@douceur.local']
+        );
+        $this->assertIsString($adminHash);
+        $this->assertTrue(password_verify('admin123', $adminHash));
+    }
+
 
     public function testSplitSqlPreservesUtf8Characters(): void
     {

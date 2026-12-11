@@ -1,0 +1,72 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Produits — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Le catalogue de la maison</p>
+            <h1>Produits</h1>
+        </div>
+        {% if role in ['manager', 'admin'] %}
+            <a class="button" href="{{ base_url }}products/new"><span aria-hidden="true">＋</span> Nouveau produit</a>
+        {% endif %}
+    </div>
+
+    {% if success %}
+        <p class="alert alert-success" role="status">{{ success }}</p>
+    {% endif %}
+
+    {% if products is empty %}
+        <div class="empty-state">
+            <p class="eyebrow">Le catalogue vous attend</p>
+            <h2>Aucun produit pour le moment</h2>
+            <p>Créez d'abord une catégorie, puis ajoutez vos produits.</p>
+            <a class="button button-secondary" href="{{ base_url }}categories">Voir les catégories</a>
+            {% if role in ['manager', 'admin'] %}
+                <a class="button" href="{{ base_url }}categories/new">Créer une catégorie</a>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Produit</th>
+                        <th scope="col">Catégorie</th>
+                        <th scope="col">Prix unitaire</th>
+                        <th scope="col">Stock</th>
+                        <th scope="col">Disponibilité</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                        <tr>
+                            <td data-label="Produit"><a href="{{ base_url }}products/{{ product.id }}">{{ product.name }}</a></td>
+                            <td data-label="Catégorie">{{ product.category_name }}</td>
+                            <td data-label="Prix unitaire">{{ product.unit_price|number_format(2, ',', ' ') }}</td>
+                            <td data-label="Stock">{{ product.stock_qty }}</td>
+                            <td data-label="Disponibilité">
+                                {% if product.is_available %}
+                                    <span class="status-badge status-available">Disponible</span>
+                                {% else %}
+                                    <span class="status-badge status-unavailable">Indisponible</span>
+                                {% endif %}
+                            </td>
+                            <td data-label="Actions">
+                                <a href="{{ base_url }}products/{{ product.id }}">Détails</a>
+                                {% if role in ['manager', 'admin'] %}
+                                    <span class="action-separator" aria-hidden="true">·</span>
+                                    <a href="{{ base_url }}products/{{ product.id }}/edit">Modifier</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

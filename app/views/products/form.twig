@@ -1,0 +1,86 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ title }} — Produits — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <p class="muted"><a href="{{ base_url }}products">← Retour aux produits</a></p>
+    <p class="eyebrow">Catalogue de la maison</p>
+    <h1>{{ title }}</h1>
+    <p class="muted">Les champs marqués d'un astérisque sont obligatoires.</p>
+
+    {% if formError %}
+        <p class="alert alert-error" role="alert">{{ formError }}</p>
+    {% endif %}
+
+    {% if categories is empty %}
+        <div class="empty-state">
+            <h2>Créez d'abord une catégorie</h2>
+            <p>Chaque produit doit être rattaché à une catégorie.</p>
+            <a class="button" href="{{ base_url }}categories/new">Créer une catégorie</a>
+        </div>
+    {% else %}
+        <form method="post" action="{{ base_url }}{{ action|trim('/') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+
+            <div class="field">
+                <label for="name">Nom du produit <span aria-hidden="true">*</span></label>
+                <input id="name" name="name" type="text" minlength="2" maxlength="120" required
+                    value="{{ values.name }}" aria-describedby="{{ errors.name ? 'name_error' : '' }}">
+                {% if errors.name %}
+                    <p id="name_error" class="field-error" role="alert">{{ errors.name }}</p>
+                {% endif %}
+            </div>
+
+            <div class="field">
+                <label for="category_id">Catégorie <span aria-hidden="true">*</span></label>
+                <select id="category_id" name="category_id" required
+                    aria-describedby="{{ errors.category_id ? 'category_id_error' : '' }}">
+                    <option value="">Choisir une catégorie</option>
+                    {% for category in categories %}
+                        <option value="{{ category.id }}" {% if values.category_id == category.id %}selected{% endif %}>
+                            {{ category.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                {% if errors.category_id %}
+                    <p id="category_id_error" class="field-error" role="alert">{{ errors.category_id }}</p>
+                {% endif %}
+            </div>
+
+            <div class="field">
+                <label for="unit_price">Prix unitaire <span aria-hidden="true">*</span></label>
+                <input id="unit_price" name="unit_price" type="number" min="0" step="0.01" required
+                    value="{{ values.unit_price }}" aria-describedby="{{ errors.unit_price ? 'unit_price_error' : '' }}">
+                {% if errors.unit_price %}
+                    <p id="unit_price_error" class="field-error" role="alert">{{ errors.unit_price }}</p>
+                {% endif %}
+            </div>
+
+            <div class="field">
+                <label for="stock_qty">Quantité en stock <span aria-hidden="true">*</span></label>
+                <input id="stock_qty" name="stock_qty" type="number" min="0" step="1" required
+                    value="{{ values.stock_qty }}" aria-describedby="{{ errors.stock_qty ? 'stock_qty_error' : '' }}">
+                {% if errors.stock_qty %}
+                    <p id="stock_qty_error" class="field-error" role="alert">{{ errors.stock_qty }}</p>
+                {% endif %}
+            </div>
+
+            <div class="field">
+                <label for="is_available">Disponibilité <span aria-hidden="true">*</span></label>
+                <select id="is_available" name="is_available" required
+                    aria-describedby="{{ errors.is_available ? 'is_available_error' : '' }}">
+                    <option value="1" {% if values.is_available == '1' %}selected{% endif %}>Disponible</option>
+                    <option value="0" {% if values.is_available == '0' %}selected{% endif %}>Indisponible</option>
+                </select>
+                {% if errors.is_available %}
+                    <p id="is_available_error" class="field-error" role="alert">{{ errors.is_available }}</p>
+                {% endif %}
+            </div>
+
+            <button type="submit">Enregistrer</button>
+            <a class="button button-secondary" href="{{ base_url }}products">Annuler</a>
+        </form>
+    {% endif %}
+</section>
+{% endblock %}

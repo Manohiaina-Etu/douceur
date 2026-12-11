@@ -1,0 +1,57 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Catégories — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Organisation du catalogue</p>
+            <h1>Catégories</h1>
+        </div>
+        {% if role in ['manager', 'admin'] %}
+            <a class="button" href="{{ base_url }}categories/new"><span aria-hidden="true">＋</span> Nouvelle catégorie</a>
+        {% endif %}
+    </div>
+
+    {% if success %}
+        <p class="alert alert-success" role="status">{{ success }}</p>
+    {% endif %}
+
+    {% if categories is empty %}
+        <div class="empty-state">
+            <p class="eyebrow">Catalogue à organiser</p>
+            <h2>Aucune catégorie pour le moment</h2>
+            <p>Les catégories permettent de classer les produits de la pâtisserie.</p>
+            {% if role in ['manager', 'admin'] %}
+                <a class="button" href="{{ base_url }}categories/new">Ajouter une catégorie</a>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Catégorie</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Produits</th>
+                        {% if role in ['manager', 'admin'] %}<th scope="col">Actions</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for category in categories %}
+                        <tr>
+                            <td data-label="Catégorie">{{ category.name }}</td>
+                            <td data-label="Description">{{ category.description ?: '—' }}</td>
+                            <td data-label="Produits">{{ category.product_count }}</td>
+                            {% if role in ['manager', 'admin'] %}
+                                <td data-label="Actions"><a href="{{ base_url }}categories/{{ category.id }}/edit">Modifier</a></td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

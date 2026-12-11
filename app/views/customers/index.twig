@@ -1,0 +1,70 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Clients — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Votre carnet d'adresses</p>
+            <h1>Clients</h1>
+        </div>
+        <a class="button" href="{{ base_url }}customers/new"><span aria-hidden="true">＋</span> Nouveau client</a>
+    </div>
+
+    {% if success %}
+        <p class="alert alert-success" role="status">{{ success }}</p>
+    {% endif %}
+
+    {% if customers is empty %}
+        <div class="empty-state">
+            <p class="eyebrow">Tout commence ici</p>
+            <h2>Aucun client pour le moment</h2>
+            <p>Ajoutez votre premier client pour retrouver ses coordonnées facilement.</p>
+            <a class="button" href="{{ base_url }}customers/new">Ajouter un client</a>
+        </div>
+    {% else %}
+        <p class="muted">{{ total }} client(s) · page {{ page }} sur {{ totalPages }}</p>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Nom</th>
+                        <th scope="col">Téléphone</th>
+                        <th scope="col">E-mail</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for customer in customers %}
+                        <tr>
+                            <td data-label="Client"><a href="{{ base_url }}customers/{{ customer.id }}">{{ customer.full_name }}</a></td>
+                            <td data-label="Téléphone">{{ customer.phone ?: '—' }}</td>
+                            <td data-label="E-mail">{{ customer.email ?: '—' }}</td>
+                            <td data-label="Actions">
+                                <a href="{{ base_url }}customers/{{ customer.id }}/edit">Modifier</a>
+                                {% if role in ['manager', 'admin'] %}
+                                    <span class="action-separator" aria-hidden="true">·</span>
+                                    <a class="danger-link" href="{{ base_url }}customers/{{ customer.id }}/delete">Supprimer</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    {% if totalPages > 1 %}
+        <nav aria-label="Pagination des clients" class="pagination">
+            {% if page > 1 %}
+                <a href="{{ base_url }}customers?page={{ page - 1 }}">Précédent</a>
+            {% endif %}
+            <span>Page {{ page }} / {{ totalPages }}</span>
+            {% if page < totalPages %}
+                <a href="{{ base_url }}customers?page={{ page + 1 }}">Suivant</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}
