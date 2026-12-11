@@ -1,25 +1,21 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Welcome — FlightPHP Skeleton{% endblock %}
+{% block title %}Accueil — Douceur{% endblock %}
 
 {% block body %}
-<div class="card">
-    <h1>Welcome to FlightPHP</h1>
-    {% if message %}
-        <p>{{ message }}</p>
-    {% endif %}
-    <p class="muted">
-        Environment: <code>{{ env }}</code>
-        · Debug: <code>{{ debug ? 'on' : 'off' }}</code>
-    </p>
-</div>
-<div class="card">
-    <h2>Next steps</h2>
-    <ol>
-        <li>Read <code>AGENTS.md</code> for AI-friendly project rules</li>
-        <li>Run <code>php runway migrate</code> to create the sample posts table</li>
-        <li>Open <a href="{{ base_url }}posts">/posts</a> for the ActiveRecord example</li>
-        <li>Add a route in <code>app/config/routes.php</code> and a controller under <code>App\Controller</code></li>
-    </ol>
-</div>
+<section class="card hero">
+    <div class="hero-copy">
+        <p class="eyebrow">Le goût des choses bien faites</p>
+        <h1>Votre maison,<br>en toute douceur.</h1>
+        <p>Retrouvez au même endroit vos clients et les informations essentielles de votre pâtisserie. Simplement, pour garder du temps pour vos créations.</p>
+        <div class="hero-actions">
+            <a class="button" href="{{ base_url }}register">Créer un compte</a>
+            <a class="button button-secondary" href="{{ base_url }}login">Se connecter</a>
+        </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+        <div class="pastry-plate">D</div>
+        <div class="hero-note">Préparé avec soin ♡</div>
+    </div>
+</section>
 {% endblock %}

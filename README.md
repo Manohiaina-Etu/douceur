@@ -1,74 +1,69 @@
-# Flight PHP Skeleton
+# Douceur
 
-Official starter for [Flight PHP](https://docs.flightphp.com) — a fast, simple, extensible micro-framework.
+Application web de gestion pour une petite pâtisserie, construite avec [Flight PHP](https://docs.flightphp.com), PHP, SQLite et Twig.
 
-This repository is what you get from:
+## Prérequis
 
-```bash
-composer create-project flightphp/skeleton cool-project-name
-```
-
-It is built so **you can write every line yourself**, following one clear application pattern, and so **AI coding tools succeed** when you choose to use them. Same codebase either way.
-
----
-
-## Who this is for
-
-| You… | Start here |
-|------|------------|
-| Want to code the app yourself | [Quick start](#quick-start) → [How you work day to day](#how-you-work-day-to-day) → [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
-| Use any AI coding agent | Same as above, then [AI-assisted development](#ai-assisted-development), root **`AGENTS.md`**, and **`SECURITY.md`** |
-| Are comparing to older Flight demos | [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
-
-Flight’s **framework APIs** live in the docs and in `vendor/flightphp/core`. This skeleton’s job is a **default application layout** (folders, DI, config, views, models) so you are not inventing structure on day one.
-
----
-
-## Requirements
-
-- PHP 8.1+ recommended (app code stays careful about syntax; some deps such as Runway 1.x need 8.2+)
+- PHP 8.2 ou plus récent (projet testé avec PHP 8.3)
 - Composer
-- `ext-json`, `ext-pdo` (`pdo_sqlite` for the default database)
+- Extensions PHP `pdo`, `pdo_sqlite` et `json` activées
 
----
+Vérifie les extensions avec `php -m` et assure-toi que `PDO` et `pdo_sqlite` apparaissent.
 
-## Create a project
+## Installation et lancement sous Windows / PowerShell
 
-```bash
-composer create-project flightphp/skeleton cool-project-name
-cd cool-project-name
-```
+Depuis le dossier où tu souhaites installer le projet :
 
-That step copies `config_sample.php` → `config.php`, `.env.example` → `.env` (when present), creates cache/log dirs, and writes `.runway-config.json` if needed.
-
----
-
-## Quick start
-
-```bash
-# Optional: edit .env or app/config/config.php
-composer start
-# → http://localhost:8000
-
-# Sample data (posts table + ActiveRecord example)
+```powershell
+git clone https://github.com/Manohiaina-Etu/douceur.git
+Set-Location douceur
+composer install
+if (-not (Test-Path app/config/config.php)) {
+    Copy-Item app/config/config_sample.php app/config/config.php
+}
 php runway migrate
-# → http://localhost:8000/posts
-# → http://localhost:8000/api/posts
+composer start
 ```
 
-### Docker
+Ouvre ensuite <http://localhost:8000>. La configuration locale utilise SQLite et crée `database.sqlite` à la racine lors de la migration. Les fichiers `app/config/config.php`, `.env` et la base locale ne sont pas suivis par Git.
 
-```bash
-docker compose up -d
-# → http://localhost:8080
+Pour lancer les tests et l'analyse statique :
+
+```powershell
+composer check
 ```
 
-### Vagrant
+## Pages disponibles
 
-```bash
-vagrant up
-# → http://localhost:8000
-```
+- `/` : accueil
+- `/register` et `/login` : création de compte et connexion
+- `/dashboard` : accès aux utilisateurs connectés
+- `/management` : accès aux gestionnaires et administrateurs
+- `/admin` : accès aux administrateurs
+- `/customers` : liste paginée des clients (connexion requise)
+- `/products` : catalogue des produits (connexion requise)
+- `/categories` : catégories du catalogue (connexion requise)
+- `/posts` et `/api/posts` : exemples Flight conservés dans le squelette
+
+L'inscription attribue toujours le rôle `user`. Les rôles sont contrôlés côté serveur. Les mots de passe sont hachés et la connexion régénère l'identifiant de session. Les routes de tableau de bord, gestion et administration vérifient l'authentification et les rôles.
+
+Depuis `/customers`, un utilisateur connecté peut créer, consulter et modifier les clients. Les gestionnaires et administrateurs peuvent également les supprimer logiquement après confirmation. La liste affiche dix clients par page et les éléments supprimés n'y apparaissent plus.
+
+Depuis `/products`, tout utilisateur connecté peut consulter le catalogue et les fiches produits. Les gestionnaires et administrateurs peuvent créer et modifier les produits ainsi que gérer les catégories depuis `/categories`. Les produits sont rattachés à une catégorie et ne sont pas supprimés de la base par cette fonctionnalité.
+
+Les migrations créent les tables métier ainsi que des données de démonstration. Après une migration réussie, tu peux créer ton propre compte à `/register`.
+
+## Configuration
+
+La configuration locale est dans `app/config/config.php` (copiée depuis `app/config/config_sample.php`). Par défaut, la base SQLite est `database.sqlite`. Pour utiliser les variables d'environnement, copie `.env.example` vers `.env` puis adapte les valeurs ; ne committe jamais `.env` ni de secrets.
+
+En environnement Laragon, vérifie que la version PHP utilisée par le terminal inclut `pdo_sqlite`. Si tu modifies la configuration de la base, relance `php runway migrate`.
+
+---
+
+## Documentation technique du squelette Flight
+
+Le projet conserve la structure du squelette Flight PHP afin de guider les développements : contrôleurs injectés, services partagés, vues Twig, modèles ActiveRecord et migrations Runway. Les règles détaillées se trouvent dans [AGENTS.md](AGENTS.md) et [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -222,43 +217,3 @@ Flight’s own [unit testing guide](https://docs.flightphp.com/en/v3/guides/unit
 **Docs site updates**
 
 Install / structure pages on docs.flightphp.com should stay in sync with this README (especially `App\` namespaces and Twig/SimplePdo defaults) whenever the skeleton ships a breaking layout change. Until then, **this README is the source of truth for create-project layout**.
-
----
-
-## AI-assisted development (optional)
-
-Nothing in the runtime requires an AI tool. There is **no create-project question** about which assistant you use.
-
-This repo standardizes on the open **`AGENTS.md`** convention only (no separate Copilot / Cursor / Gemini / Windsurf rule files):
-
-| File | Role |
-|------|------|
-| **[AGENTS.md](AGENTS.md)** | Root rules + **routing table** to scoped files |
-| **`app/**/AGENTS.md`**, **`migrations/AGENTS.md`**, **`tests/AGENTS.md`** | Light, area-specific tips (controllers, Twig, Runway, …) loaded when working in that tree |
-| **[SECURITY.md](SECURITY.md)** | Secrets, headers, XSS/SQL, reporting — keep security deliberate and separate |
-
-If you use an AI assistant:
-
-1. Point it at root **`AGENTS.md`** (and let it follow links to scoped files when editing those folders).
-2. Prefer [docs.flightphp.com](https://docs.flightphp.com) and MCP `https://mcp.flightphp.com/mcp`.
-3. Verify APIs under `vendor/flightphp/core` — do not invent Flight methods.
-4. **Project AGENTS / SECURITY win** over generic training data.
-5. After application-code changes: add/update unit tests and run **`composer check`** (PHPUnit + PHPStan level 8).
-
-Hand-written and AI-generated code should look the same: one controller style, one config path, one view layer.
-
----
-
-## First customization checklist
-
-1. Add a route in `app/config/routes.php`
-2. Add `app/Controller/YourController.php` (constructor injection)
-3. Add a Twig template under `app/views/` **or** return JSON from the controller
-4. For DB: SQL file in `migrations/` (`.sql` for SQLite, `.mysql.sql` for MySQL), `php runway migrate`, model in `app/Model/`, inject `SimplePdo`
-5. After code changes: add/update tests, then run `composer check` (PHPUnit + PHPStan level 8)
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE).

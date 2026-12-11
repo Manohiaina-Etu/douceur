@@ -4,7 +4,7 @@
  * Services + Dice DI wiring.
  *
  * Bootstrap (web) provides:
- *   @var \flight\Engine<object> $app
+ *   @var \flight\Engine $app
  *   @var \App\Utils\Config      $config
  *   @var string                 $projectRoot
  *   @var string                 $ds
@@ -15,7 +15,9 @@
  */
 
 use App\Utils\Config;
+use App\Utils\AuthService;
 use App\Utils\DatabaseFactory;
+use App\Utils\CsrfToken;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -99,6 +101,14 @@ $sessionOptions = [
     'prefix' => (string) $config->get('session.prefix', 'flight_sess_'),
     'auto_commit' => true,
 ];
+if (PHP_SAPI !== 'cli') {
+    $https = isset($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off';
+    if (ini_set('session.cookie_secure', $https ? '1' : '0') === false
+        || ini_set('session.cookie_samesite', 'Lax') === false
+    ) {
+        throw new RuntimeException('Unable to configure secure session cookie options.');
+    }
+}
 $savePath = $config->get('session.save_path');
 if ($savePath !== null && $savePath !== '') {
     $sessionOptions['save_path'] = (string) $savePath;
@@ -120,10 +130,12 @@ $substitutions = [
     Config::class => $config,
     Environment::class => $twig,
     Session::class => $session,
+    CsrfToken::class => new CsrfToken($session),
 ];
 
 if ($db instanceof SimplePdo) {
     $substitutions[SimplePdo::class] = $db;
+    $substitutions[AuthService::class] = new AuthService($db, $session);
 }
 
 $container = $container->addRule('*', [
@@ -134,8 +146,10 @@ $container = $container->addRule('*', [
 $container = $container->addRule(Config::class, ['shared' => true]);
 $container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
+$container = $container->addRule(CsrfToken::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
+    $container = $container->addRule(AuthService::class, ['shared' => true]);
 }
 
 $app->registerContainerHandler(function ($class, $params) use ($container) {

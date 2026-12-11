@@ -1,0 +1,33 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ product.name }} — Produits — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <p class="muted"><a href="{{ base_url }}products">← Retour aux produits</a></p>
+    <p class="eyebrow">Fiche produit</p>
+    <h1>{{ product.name }}</h1>
+    <dl>
+        <dt>Catégorie</dt>
+        <dd>{{ product.category_name }}</dd>
+        <dt>Prix unitaire</dt>
+        <dd>{{ product.unit_price|number_format(2, ',', ' ') }}</dd>
+        <dt>Stock</dt>
+        <dd>{{ product.stock_qty }}</dd>
+        <dt>Disponibilité</dt>
+        <dd>
+            {% if product.is_available %}
+                <span class="status-badge status-available">Disponible</span>
+            {% else %}
+                <span class="status-badge status-unavailable">Indisponible</span>
+            {% endif %}
+        </dd>
+    </dl>
+    <div class="access-actions">
+        {% if role in ['manager', 'admin'] %}
+            <a class="button" href="{{ base_url }}products/{{ product.id }}/edit">Modifier le produit</a>
+        {% endif %}
+        <a class="button button-secondary" href="{{ base_url }}categories">Voir les catégories</a>
+    </div>
+</section>
+{% endblock %}
