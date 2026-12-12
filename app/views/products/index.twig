@@ -2,6 +2,33 @@
 
 {% block title %}Produits — Douceur{% endblock %}
 
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    @media (min-width: 900px) {
+        #product-filters {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) auto auto;
+            align-items: end;
+            gap: 12px;
+        }
+
+        #product-filters .field {
+            min-width: 0;
+        }
+
+        #product-filters .field label {
+            min-height: 44px;
+        }
+
+        #product-filters button,
+        #product-filters > .button {
+            margin: 0;
+            white-space: nowrap;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block body %}
 <section class="card">
     <div class="page-heading">
@@ -18,55 +45,186 @@
         <p class="alert alert-success" role="status">{{ success }}</p>
     {% endif %}
 
-    {% if products is empty %}
-        <div class="empty-state">
-            <p class="eyebrow">Le catalogue vous attend</p>
-            <h2>Aucun produit pour le moment</h2>
-            <p>Créez d'abord une catégorie, puis ajoutez vos produits.</p>
-            <a class="button button-secondary" href="{{ base_url }}categories">Voir les catégories</a>
-            {% if role in ['manager', 'admin'] %}
-                <a class="button" href="{{ base_url }}categories/new">Créer une catégorie</a>
-            {% endif %}
+    {% for filterError in filterErrors %}
+        <p class="alert alert-error" role="alert">{{ filterError }}</p>
+    {% endfor %}
+
+    <form method="get" action="{{ base_url }}products" role="search" id="product-filters">
+        <div class="field">
+            <label for="product-search">Rechercher un produit ou une catégorie</label>
+            <input id="product-search" name="search" type="search" maxlength="120"
+                value="{{ search }}" placeholder="Ex. croissant">
         </div>
-    {% else %}
-        <div class="table-scroll">
-            <table>
-                <thead>
-                    <tr>
-                        <th scope="col">Produit</th>
-                        <th scope="col">Catégorie</th>
-                        <th scope="col">Prix unitaire</th>
-                        <th scope="col">Stock</th>
-                        <th scope="col">Disponibilité</th>
-                        <th scope="col">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for product in products %}
+        <div class="field">
+            <label for="product-category">Catégorie</label>
+            <select id="product-category" name="category">
+                <option value="">Toutes les catégories</option>
+                {% for category in categories %}
+                    <option value="{{ category.id }}" {% if categoryId == category.id %}selected{% endif %}>
+                        {{ category.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label for="product-availability">Disponibilité</label>
+            <select id="product-availability" name="availability">
+                <option value="">Tous les produits</option>
+                <option value="1" {% if availability == '1' %}selected{% endif %}>Disponible</option>
+                <option value="0" {% if availability == '0' %}selected{% endif %}>Indisponible</option>
+            </select>
+        </div>
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="direction" value="{{ direction }}">
+        <button type="submit">Appliquer les filtres</button>
+        {% if hasFilters %}
+            <a class="button button-secondary" href="{{ base_url }}products">Effacer les filtres</a>
+        {% endif %}
+    </form>
+
+    <p id="product-filter-error" class="alert alert-error" role="alert" hidden></p>
+    <div id="product-results" aria-live="polite" aria-busy="false">
+        {% if products is empty and hasFilters %}
+            <div class="empty-state" role="status">
+                <h2>Aucun résultat</h2>
+                <p>Aucun produit ne correspond à votre recherche ou à ces filtres.</p>
+                <a class="button button-secondary" href="{{ base_url }}products">Effacer les filtres</a>
+            </div>
+        {% elseif products is empty %}
+            <div class="empty-state">
+                <p class="eyebrow">Le catalogue vous attend</p>
+                <h2>Aucun produit pour le moment</h2>
+                <p>Créez d'abord une catégorie, puis ajoutez vos produits.</p>
+                <a class="button button-secondary" href="{{ base_url }}categories">Voir les catégories</a>
+                {% if role in ['manager', 'admin'] %}
+                    <a class="button" href="{{ base_url }}categories/new">Créer une catégorie</a>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
                         <tr>
-                            <td data-label="Produit"><a href="{{ base_url }}products/{{ product.id }}">{{ product.name }}</a></td>
-                            <td data-label="Catégorie">{{ product.category_name }}</td>
-                            <td data-label="Prix unitaire">{{ product.unit_price|number_format(2, ',', ' ') }}</td>
-                            <td data-label="Stock">{{ product.stock_qty }}</td>
-                            <td data-label="Disponibilité">
-                                {% if product.is_available %}
-                                    <span class="status-badge status-available">Disponible</span>
-                                {% else %}
-                                    <span class="status-badge status-unavailable">Indisponible</span>
-                                {% endif %}
-                            </td>
-                            <td data-label="Actions">
-                                <a href="{{ base_url }}products/{{ product.id }}">Détails</a>
-                                {% if role in ['manager', 'admin'] %}
-                                    <span class="action-separator" aria-hidden="true">·</span>
-                                    <a href="{{ base_url }}products/{{ product.id }}/edit">Modifier</a>
-                                {% endif %}
-                            </td>
+                            <th scope="col" {% if sort == 'name' %}aria-sort="{{ direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+                                <a href="{{ base_url }}products?{{ sortQueries.name }}">Produit</a>
+                            </th>
+                            <th scope="col" {% if sort == 'category' %}aria-sort="{{ direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+                                <a href="{{ base_url }}products?{{ sortQueries.category }}">Catégorie</a>
+                            </th>
+                            <th scope="col" {% if sort == 'unit_price' %}aria-sort="{{ direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+                                <a href="{{ base_url }}products?{{ sortQueries.unit_price }}">Prix unitaire</a>
+                            </th>
+                            <th scope="col" {% if sort == 'stock_qty' %}aria-sort="{{ direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+                                <a href="{{ base_url }}products?{{ sortQueries.stock_qty }}">Stock</a>
+                            </th>
+                            <th scope="col" {% if sort == 'is_available' %}aria-sort="{{ direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+                                <a href="{{ base_url }}products?{{ sortQueries.is_available }}">Disponibilité</a>
+                            </th>
+                            <th scope="col">Actions</th>
                         </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% endif %}
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                            <tr>
+                                <td data-label="Produit"><a href="{{ base_url }}products/{{ product.id }}">{{ product.name }}</a></td>
+                                <td data-label="Catégorie">{{ product.category_name }}</td>
+                                <td data-label="Prix unitaire">{{ product.unit_price|number_format(2, ',', ' ') }}</td>
+                                <td data-label="Stock">{{ product.stock_qty }}</td>
+                                <td data-label="Disponibilité">
+                                    {% if product.is_available %}
+                                        <span class="status-badge status-available">Disponible</span>
+                                    {% else %}
+                                        <span class="status-badge status-unavailable">Indisponible</span>
+                                    {% endif %}
+                                </td>
+                                <td data-label="Actions">
+                                    <a href="{{ base_url }}products/{{ product.id }}">Détails</a>
+                                    {% if role in ['manager', 'admin'] %}
+                                        <span class="action-separator" aria-hidden="true">·</span>
+                                        <a href="{{ base_url }}products/{{ product.id }}/edit">Modifier</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
 </section>
+<script nonce="{{ csp_nonce }}">
+    (function () {
+        var form = document.getElementById('product-filters');
+        var search = document.getElementById('product-search');
+        var results = document.getElementById('product-results');
+        var filterError = document.getElementById('product-filter-error');
+        var timeout;
+        var requestNumber = 0;
+
+        if (!form || !search || !results || !filterError) {
+            return;
+        }
+
+        function refreshResults() {
+            var requestId = ++requestNumber;
+            var url = new URL(form.action, window.location.href);
+            url.search = new URLSearchParams(new FormData(form)).toString();
+            results.setAttribute('aria-busy', 'true');
+            filterError.hidden = true;
+
+            fetch(url.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error('La recherche a échoué.');
+                    }
+                    return response.text();
+                })
+                .then(function (html) {
+                    if (requestId !== requestNumber) {
+                        return;
+                    }
+                    var documentFromResponse = new DOMParser().parseFromString(html, 'text/html');
+                    var updatedResults = documentFromResponse.getElementById('product-results');
+                    if (!updatedResults) {
+                        throw new Error('La réponse de recherche est invalide.');
+                    }
+                    results.innerHTML = updatedResults.innerHTML;
+                    window.history.replaceState(
+                        null,
+                        '',
+                        url.pathname + url.search + url.hash
+                    );
+                })
+                .catch(function () {
+                    if (requestId === requestNumber) {
+                        filterError.textContent = 'Impossible d’actualiser les produits. Réessayez.';
+                        filterError.hidden = false;
+                    }
+                })
+                .then(function () {
+                    if (requestId === requestNumber) {
+                        results.setAttribute('aria-busy', 'false');
+                    }
+                });
+        }
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            window.clearTimeout(timeout);
+            refreshResults();
+        });
+
+        search.addEventListener('input', function () {
+            window.clearTimeout(timeout);
+            timeout = window.setTimeout(function () {
+                refreshResults();
+            }, 350);
+        });
+
+        document.getElementById('product-category').addEventListener('change', refreshResults);
+        document.getElementById('product-availability').addEventListener('change', refreshResults);
+    }());
+</script>
 {% endblock %}

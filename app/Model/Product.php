@@ -33,15 +33,49 @@ class Product extends ActiveRecord
     /**
      * @return array<int,array<string,mixed>>
      */
-    public function allActiveWithCategories(): array
+    public function allActiveWithCategories(
+        ?string $search = null,
+        ?int $categoryId = null,
+        ?int $availability = null,
+        string $sort = 'name',
+        string $direction = 'asc'
+    ): array
     {
+        $sortColumns = [
+            'name' => 'p.name',
+            'category' => 'c.name',
+            'unit_price' => 'p.unit_price',
+            'stock_qty' => 'p.stock_qty',
+            'is_available' => 'p.is_available',
+        ];
+        $orderBy = $sortColumns[$sort] ?? $sortColumns['name'];
+        $orderDirection = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
+        $sql = 'SELECT p.id, p.category_id, p.name, p.unit_price, p.stock_qty,
+                       p.is_available, p.created_at, c.name AS category_name
+                FROM products p
+                INNER JOIN categories c ON c.id = p.category_id
+                WHERE p.deleted_at IS NULL';
+        $params = [];
+
+        if ($search !== null && $search !== '') {
+            $sql .= ' AND (p.name LIKE ? OR c.name LIKE ?)';
+            $params[] = '%' . $search . '%';
+            $params[] = '%' . $search . '%';
+        }
+
+        if ($categoryId !== null) {
+            $sql .= ' AND p.category_id = ?';
+            $params[] = $categoryId;
+        }
+
+        if ($availability !== null) {
+            $sql .= ' AND p.is_available = ?';
+            $params[] = $availability;
+        }
+
         $rows = $this->db->fetchAll(
-            'SELECT p.id, p.category_id, p.name, p.unit_price, p.stock_qty,
-                    p.is_available, p.created_at, c.name AS category_name
-             FROM products p
-             INNER JOIN categories c ON c.id = p.category_id
-             WHERE p.deleted_at IS NULL
-             ORDER BY p.name ASC, p.id ASC'
+            $sql . ' ORDER BY ' . $orderBy . ' ' . $orderDirection . ', p.id ASC',
+            $params
         );
 
         $products = [];

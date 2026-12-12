@@ -35,6 +35,67 @@ class ProductController
     public function index(): void
     {
         $query = $this->app->request()->query->getData();
+        $search = $this->queryField($query, 'search');
+        $filterErrors = [];
+        if (strlen($search) > 120) {
+            $search = substr($search, 0, 120);
+            $filterErrors[] = 'La recherche est limitée à 120 caractères.';
+        }
+
+        $category = $this->queryField($query, 'category');
+        $categoryId = null;
+        if ($category !== '') {
+            $parsedCategoryId = filter_var($category, FILTER_VALIDATE_INT);
+            if (!is_int($parsedCategoryId) || $parsedCategoryId < 1
+                || !$this->categories->existsById($parsedCategoryId)
+            ) {
+                $filterErrors[] = 'La catégorie sélectionnée est invalide.';
+                $category = '';
+            } else {
+                $categoryId = $parsedCategoryId;
+            }
+        }
+
+        $availabilityValue = $this->queryField($query, 'availability');
+        $availability = null;
+        if ($availabilityValue !== '') {
+            if (!in_array($availabilityValue, ['0', '1'], true)) {
+                $filterErrors[] = 'Le filtre de disponibilité est invalide.';
+                $availabilityValue = '';
+            } else {
+                $availability = (int) $availabilityValue;
+            }
+        }
+
+        $sortableColumns = ['name', 'category', 'unit_price', 'stock_qty', 'is_available'];
+        $sort = $this->queryField($query, 'sort');
+        if ($sort === '') {
+            $sort = 'name';
+        } elseif (!in_array($sort, $sortableColumns, true)) {
+            $sort = 'name';
+            $filterErrors[] = 'La colonne de tri est invalide.';
+        }
+
+        $direction = strtolower($this->queryField($query, 'direction'));
+        if ($direction === '') {
+            $direction = 'asc';
+        } elseif (!in_array($direction, ['asc', 'desc'], true)) {
+            $direction = 'asc';
+            $filterErrors[] = 'Le sens du tri est invalide.';
+        }
+
+        $sortQueries = [];
+        foreach ($sortableColumns as $column) {
+            $nextDirection = $sort === $column && $direction === 'asc' ? 'desc' : 'asc';
+            $sortQueries[$column] = http_build_query([
+                'search' => $search,
+                'category' => $categoryId === null ? $category : (string) $categoryId,
+                'availability' => $availability === null ? $availabilityValue : (string) $availability,
+                'sort' => $column,
+                'direction' => $nextDirection,
+            ], '', '&', PHP_QUERY_RFC3986);
+        }
+
         $messages = [
             'created' => 'Le produit a été créé.',
             'updated' => 'Le produit a été modifié.',
@@ -42,7 +103,22 @@ class ProductController
         $successKey = $query['success'] ?? '';
 
         $this->app->render('products/index', [
-            'products' => $this->products->allActiveWithCategories(),
+            'products' => $this->products->allActiveWithCategories(
+                $search === '' ? null : $search,
+                $categoryId,
+                $availability,
+                $sort,
+                $direction
+            ),
+            'categories' => $this->categories->all(),
+            'search' => $search,
+            'categoryId' => $categoryId === null ? $category : (string) $categoryId,
+            'availability' => $availability === null ? $availabilityValue : (string) $availability,
+            'sortQueries' => $sortQueries,
+            'sort' => $sort,
+            'direction' => $direction,
+            'hasFilters' => $search !== '' || $categoryId !== null || $availability !== null,
+            'filterErrors' => $filterErrors,
             'role' => $this->currentRole(),
             'success' => is_string($successKey) ? ($messages[$successKey] ?? null) : null,
         ]);
@@ -215,6 +291,15 @@ class ProductController
     private function stringField(array $data, string $key): string
     {
         $value = $data[$key] ?? '';
+        return is_string($value) || is_numeric($value) ? trim((string) $value) : '';
+    }
+
+    /**
+     * @param array<string,mixed> $query
+     */
+    private function queryField(array $query, string $key): string
+    {
+        $value = $query[$key] ?? '';
         return is_string($value) || is_numeric($value) ? trim((string) $value) : '';
     }
 
