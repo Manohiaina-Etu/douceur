@@ -9,8 +9,12 @@
         <h1>Votre maison,<br>en toute douceur.</h1>
         <p>Retrouvez au même endroit vos clients et les informations essentielles de votre pâtisserie. Simplement, pour garder du temps pour vos créations.</p>
         <div class="hero-actions">
-            <a class="button" href="{{ base_url }}register">Créer un compte</a>
-            <a class="button button-secondary" href="{{ base_url }}login">Se connecter</a>
+            {% if auth_user %}
+                <a class="button" href="{{ base_url }}dashboard">Accéder au tableau de bord</a>
+            {% else %}
+                <a class="button" href="{{ base_url }}register">Créer un compte</a>
+                <a class="button button-secondary" href="{{ base_url }}login">Se connecter</a>
+            {% endif %}
         </div>
     </div>
     <div class="hero-art" aria-hidden="true">

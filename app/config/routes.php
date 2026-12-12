@@ -22,6 +22,11 @@ use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
+$app->map('notFound', function () use ($app): void {
+    $app->response()->status(404);
+    $app->render('errors/404');
+});
+
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
 
