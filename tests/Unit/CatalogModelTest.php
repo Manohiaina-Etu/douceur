@@ -115,4 +115,53 @@ class CatalogModelTest extends TestCase
         $categoryCounts = array_column($this->categories->allWithProductCounts(), 'product_count', 'name');
         self::assertSame(0, (int) $categoryCounts['Pâtisseries']);
     }
+
+    public function testProductSearchFiltersAndSortingAreAppliedByTheDatabase(): void
+    {
+        $viennoiseries = $this->categories->createCategory([
+            'name' => 'Viennoiseries',
+            'description' => null,
+        ]);
+        $patisseries = $this->categories->createCategory([
+            'name' => 'Pâtisseries',
+            'description' => null,
+        ]);
+        $this->products->createProduct([
+            'category_id' => (int) $viennoiseries['id'],
+            'name' => 'Croissant',
+            'unit_price' => 2500.0,
+            'stock_qty' => 4,
+            'is_available' => 1,
+        ]);
+        $this->products->createProduct([
+            'category_id' => (int) $viennoiseries['id'],
+            'name' => 'Pain au chocolat',
+            'unit_price' => 3000.0,
+            'stock_qty' => 0,
+            'is_available' => 0,
+        ]);
+        $this->products->createProduct([
+            'category_id' => (int) $patisseries['id'],
+            'name' => 'Tarte',
+            'unit_price' => 9000.0,
+            'stock_qty' => 2,
+            'is_available' => 1,
+        ]);
+
+        $searchResults = $this->products->allActiveWithCategories('Viennoiseries', null, 1, 'unit_price', 'desc');
+        self::assertCount(1, $searchResults);
+        self::assertSame('Croissant', $searchResults[0]['name']);
+
+        $categoryResults = $this->products->allActiveWithCategories(
+            null,
+            (int) $viennoiseries['id'],
+            null,
+            'name',
+            'desc'
+        );
+        self::assertSame(['Pain au chocolat', 'Croissant'], array_column($categoryResults, 'name'));
+
+        $invalidSortResults = $this->products->allActiveWithCategories(null, null, null, 'name; DROP TABLE products', 'desc');
+        self::assertSame(['Tarte', 'Pain au chocolat', 'Croissant'], array_column($invalidSortResults, 'name'));
+    }
 }
