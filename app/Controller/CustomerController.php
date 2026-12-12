@@ -56,6 +56,30 @@ class CustomerController
         ]);
     }
 
+    public function trash(): void
+    {
+        $page = $this->requestedPage();
+        $total = $this->customers->countDeleted();
+        $totalPages = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $page = min($page, $totalPages);
+        $query = $this->app->request()->query->getData();
+        $successKey = $query['success'] ?? '';
+        $messages = [
+            'restored' => 'Le client a été restauré.',
+            'purged' => 'Le client a été définitivement supprimé.',
+        ];
+
+        $this->app->render('customers/trash', [
+            'customers' => $this->customers->findDeletedPage($page, self::PAGE_SIZE),
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
+            'success' => is_string($successKey) ? ($messages[$successKey] ?? null) : null,
+            'csrfToken' => $this->csrf->get(),
+            'role' => $this->currentRole(),
+        ]);
+    }
+
     public function createForm(): void
     {
         $this->renderForm('Créer un client', '/customers', $this->emptyValues(), [], null);
@@ -202,6 +226,78 @@ class CustomerController
     }
 
     /**
+     * @param string|int $id
+     */
+    public function restore($id): void
+    {
+        $data = $this->app->request()->data->getData();
+        if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
+            $this->app->halt(403, 'Requête refusée.', false);
+            return;
+        }
+
+        if (!$this->customers->restoreDeletedById((int) $id)) {
+            $this->app->halt(404, 'Client supprimé introuvable.', false);
+            return;
+        }
+
+        $this->app->redirect('/customers/trash?success=restored');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function confirmPurge($id): void
+    {
+        $customer = $this->customers->findDeletedById((int) $id);
+        if ($customer === null) {
+            $this->app->halt(404, 'Client supprimé introuvable.', false);
+            return;
+        }
+
+        $this->app->render('customers/purge', [
+            'customer' => $customer,
+            'csrfToken' => $this->csrf->get(),
+            'error' => null,
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function permanentlyDelete($id): void
+    {
+        $customerId = (int) $id;
+        $data = $this->app->request()->data->getData();
+        if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
+            $this->app->halt(403, 'Requête refusée.', false);
+            return;
+        }
+
+        $result = $this->customers->permanentlyDeleteDeletedById($customerId);
+        if ($result === 'not_found') {
+            $this->app->halt(404, 'Client supprimé introuvable.', false);
+            return;
+        }
+        if ($result === 'in_use') {
+            $customer = $this->customers->findDeletedById($customerId);
+            if ($customer === null) {
+                $this->app->halt(404, 'Client supprimé introuvable.', false);
+                return;
+            }
+            $this->app->response()->status(422);
+            $this->app->render('customers/purge', [
+                'customer' => $customer,
+                'csrfToken' => $this->csrf->get(),
+                'error' => 'Ce client est associé à une ou plusieurs commandes et ne peut pas être supprimé définitivement.',
+            ]);
+            return;
+        }
+
+        $this->app->redirect('/customers/trash?success=purged');
+    }
+
+    /**
      * @param array<string,mixed> $values
      * @param array<string,string> $errors
      */
@@ -312,5 +408,13 @@ class CustomerController
         }
 
         return $user['role'];
+    }
+
+    private function requestedPage(): int
+    {
+        $query = $this->app->request()->query->getData();
+        $requestedPage = filter_var($query['page'] ?? 1, FILTER_VALIDATE_INT);
+
+        return is_int($requestedPage) && $requestedPage > 0 ? $requestedPage : 1;
     }
 }

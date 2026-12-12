@@ -39,7 +39,8 @@ class CatalogModelTest extends TestCase
             'CREATE TABLE categories (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL UNIQUE,
-                description TEXT
+                description TEXT,
+                deleted_at TEXT
             )'
         );
         $this->db->exec(
@@ -53,6 +54,12 @@ class CatalogModelTest extends TestCase
                 deleted_at TEXT,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE order_lines (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                product_id INTEGER NOT NULL
             )'
         );
         $this->categories = new Category($this->db);
@@ -163,5 +170,65 @@ class CatalogModelTest extends TestCase
 
         $invalidSortResults = $this->products->allActiveWithCategories(null, null, null, 'name; DROP TABLE products', 'desc');
         self::assertSame(['Tarte', 'Pain au chocolat', 'Croissant'], array_column($invalidSortResults, 'name'));
+    }
+
+    public function testProductAndCategoryDeletionPreservesLinkedRows(): void
+    {
+        $category = $this->categories->createCategory([
+            'name' => 'Archive tests',
+            'description' => null,
+        ]);
+        $categoryId = (int) $category['id'];
+        $product = $this->products->createProduct([
+            'category_id' => $categoryId,
+            'name' => 'Archived croissant',
+            'unit_price' => 1000.0,
+            'stock_qty' => 2,
+            'is_available' => 1,
+        ]);
+        $productId = (int) $product['id'];
+
+        self::assertSame('has_active_products', $this->categories->softDeleteActiveById($categoryId));
+        self::assertTrue($this->products->softDeleteActiveById($productId));
+        self::assertNull($this->products->findActiveById($productId));
+        self::assertCount(1, $this->products->findDeletedWithCategories());
+        self::assertSame('deleted', $this->categories->softDeleteActiveById($categoryId));
+        self::assertSame([], $this->categories->all());
+        self::assertCount(1, $this->categories->deletedWithProductCounts());
+        self::assertSame('category_deleted', $this->products->restoreDeletedById($productId));
+        self::assertSame('has_products', $this->categories->permanentlyDeleteDeletedById($categoryId));
+
+        self::assertTrue($this->categories->restoreDeletedById($categoryId));
+        self::assertSame('restored', $this->products->restoreDeletedById($productId));
+        self::assertTrue($this->products->softDeleteActiveById($productId));
+        self::assertSame('deleted', $this->categories->softDeleteActiveById($categoryId));
+
+        $this->db->runQuery('INSERT INTO order_lines (product_id) VALUES (?)', [$productId]);
+        self::assertSame('has_order_lines', $this->products->permanentlyDeleteDeletedById($productId));
+        self::assertSame('has_products', $this->categories->permanentlyDeleteDeletedById($categoryId));
+    }
+
+    public function testUnreferencedArchivedProductAndCategoryCanBePermanentlyDeleted(): void
+    {
+        $category = $this->categories->createCategory([
+            'name' => 'Disposable category',
+            'description' => null,
+        ]);
+        $categoryId = (int) $category['id'];
+        $product = $this->products->createProduct([
+            'category_id' => $categoryId,
+            'name' => 'Disposable product',
+            'unit_price' => 1000.0,
+            'stock_qty' => 1,
+            'is_available' => 1,
+        ]);
+        $productId = (int) $product['id'];
+
+        self::assertTrue($this->products->softDeleteActiveById($productId));
+        self::assertSame('deleted', $this->categories->softDeleteActiveById($categoryId));
+        self::assertSame('deleted', $this->products->permanentlyDeleteDeletedById($productId));
+        self::assertSame('deleted', $this->categories->permanentlyDeleteDeletedById($categoryId));
+        self::assertNull($this->products->findDeletedById($productId));
+        self::assertNull($this->categories->findDeletedById($categoryId));
     }
 }

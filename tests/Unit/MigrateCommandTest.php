@@ -176,6 +176,20 @@ class MigrateCommandTest extends TestCase
         $this->assertSame(4, (int) $db->fetchField('SELECT COUNT(*) FROM customers'));
         $this->assertSame(6, (int) $db->fetchField('SELECT COUNT(*) FROM order_lines'));
 
+        $categoryMigration = dirname(__DIR__, 2) . '/migrations/20261212000000_add_category_soft_deletes.sql';
+        $categoryMigrationSql = file_get_contents($categoryMigration);
+        $this->assertNotFalse($categoryMigrationSql);
+        $command = new MigrateCommand([]);
+        $method = new \ReflectionMethod(MigrateCommand::class, 'splitSql');
+        $method->setAccessible(true);
+        /** @var array<int,string> $categoryStatements */
+        $categoryStatements = $method->invoke($command, $categoryMigrationSql);
+        foreach ($categoryStatements as $statement) {
+            $db->exec($statement);
+        }
+        $categoryColumns = $db->fetchAll('PRAGMA table_info(categories)');
+        self::assertContains('deleted_at', array_column($categoryColumns, 'name'));
+
         $foreignKeysRows = $db->fetchAll('PRAGMA foreign_keys');
         $this->assertCount(1, $foreignKeysRows);
         $this->assertSame(1, (int) ($foreignKeysRows[0]['foreign_keys'] ?? 0));

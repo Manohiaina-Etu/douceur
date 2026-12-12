@@ -49,8 +49,16 @@ $router->group('', function (Router $router) use ($config) {
 
         $router->group('/customers', function (Router $router) {
             $router->get('', [CustomerController::class, 'index']);
+            $router->get('/trash', [CustomerController::class, 'trash'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
             $router->get('/new', [CustomerController::class, 'createForm']);
             $router->post('', [CustomerController::class, 'create']);
+            $router->post('/@id:[0-9]+/restore', [CustomerController::class, 'restore'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->get('/@id:[0-9]+/purge', [CustomerController::class, 'confirmPurge'])
+                ->addMiddleware(AdminRoleMiddleware::class);
+            $router->post('/@id:[0-9]+/purge', [CustomerController::class, 'permanentlyDelete'])
+                ->addMiddleware(AdminRoleMiddleware::class);
             $router->get('/@id:[0-9]+', [CustomerController::class, 'show']);
             $router->get('/@id:[0-9]+/edit', [CustomerController::class, 'editForm']);
             $router->post('/@id:[0-9]+/update', [CustomerController::class, 'update']);
@@ -63,9 +71,21 @@ $router->group('', function (Router $router) use ($config) {
 
         $router->group('/categories', function (Router $router) {
             $router->get('', [CategoryController::class, 'index']);
+            $router->get('/trash', [CategoryController::class, 'trash'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
             $router->get('/new', [CategoryController::class, 'createForm'])
                 ->addMiddleware(ManagerRoleMiddleware::class);
             $router->post('', [CategoryController::class, 'create'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->post('/@id:[0-9]+/restore', [CategoryController::class, 'restore'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->get('/@id:[0-9]+/purge', [CategoryController::class, 'confirmPurge'])
+                ->addMiddleware(AdminRoleMiddleware::class);
+            $router->post('/@id:[0-9]+/purge', [CategoryController::class, 'permanentlyDelete'])
+                ->addMiddleware(AdminRoleMiddleware::class);
+            $router->get('/@id:[0-9]+/delete', [CategoryController::class, 'confirmDelete'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->post('/@id:[0-9]+/delete', [CategoryController::class, 'delete'])
                 ->addMiddleware(ManagerRoleMiddleware::class);
             $router->get('/@id:[0-9]+/edit', [CategoryController::class, 'editForm'])
                 ->addMiddleware(ManagerRoleMiddleware::class);
@@ -75,9 +95,21 @@ $router->group('', function (Router $router) use ($config) {
 
         $router->group('/products', function (Router $router) {
             $router->get('', [ProductController::class, 'index']);
+            $router->get('/trash', [ProductController::class, 'trash'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
             $router->get('/new', [ProductController::class, 'createForm'])
                 ->addMiddleware(ManagerRoleMiddleware::class);
             $router->post('', [ProductController::class, 'create'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->post('/@id:[0-9]+/restore', [ProductController::class, 'restore'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->get('/@id:[0-9]+/purge', [ProductController::class, 'confirmPurge'])
+                ->addMiddleware(AdminRoleMiddleware::class);
+            $router->post('/@id:[0-9]+/purge', [ProductController::class, 'permanentlyDelete'])
+                ->addMiddleware(AdminRoleMiddleware::class);
+            $router->get('/@id:[0-9]+/delete', [ProductController::class, 'confirmDelete'])
+                ->addMiddleware(ManagerRoleMiddleware::class);
+            $router->post('/@id:[0-9]+/delete', [ProductController::class, 'delete'])
                 ->addMiddleware(ManagerRoleMiddleware::class);
             $router->get('/@id:[0-9]+', [ProductController::class, 'show']);
             $router->get('/@id:[0-9]+/edit', [ProductController::class, 'editForm'])

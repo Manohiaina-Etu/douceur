@@ -35,6 +35,13 @@ class Customer extends ActiveRecord
         return $query->isNull('deleted_at')->count();
     }
 
+    public function countDeleted(): int
+    {
+        return (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM customers WHERE deleted_at IS NOT NULL'
+        );
+    }
+
     /**
      * @return array<int,array<string,mixed>>
      */
@@ -69,6 +76,43 @@ class Customer extends ActiveRecord
     }
 
     /**
+     * @return array<int,array<string,mixed>>
+     */
+    public function findDeletedPage(int $page, int $pageSize): array
+    {
+        $offset = ($page - 1) * $pageSize;
+        $rows = $this->db->fetchAll(
+            'SELECT id, full_name, phone, email, notes, deleted_at
+             FROM customers
+             WHERE deleted_at IS NOT NULL
+             ORDER BY deleted_at DESC, id DESC
+             LIMIT ' . $pageSize . ' OFFSET ' . $offset
+        );
+
+        $customers = [];
+        foreach ($rows as $row) {
+            $customers[] = is_array($row) ? $row : $row->getData();
+        }
+
+        return $customers;
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    public function findDeletedById(int $id): ?array
+    {
+        $row = $this->db->fetchRow(
+            'SELECT id, full_name, phone, email, notes, deleted_at
+             FROM customers
+             WHERE id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        );
+
+        return $row === null ? null : $row->getData();
+    }
+
+    /**
      * @param array{full_name:string,phone:string|null,email:string|null,notes:string|null} $data
      * @return array<string,mixed>
      */
@@ -98,13 +142,47 @@ class Customer extends ActiveRecord
 
     public function softDeleteActiveById(int $id): bool
     {
-        $record = new self($this->db);
-        $record->isNull('deleted_at')->eq('id', $id)->find();
-        if (!$record->isHydrated()) {
-            return false;
+        $statement = $this->db->runQuery(
+            'UPDATE customers SET deleted_at = CURRENT_TIMESTAMP
+             WHERE id = ? AND deleted_at IS NULL',
+            [$id]
+        );
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function restoreDeletedById(int $id): bool
+    {
+        $statement = $this->db->runQuery(
+            'UPDATE customers SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        );
+
+        return $statement->rowCount() > 0;
+    }
+
+    /**
+     * @return string deleted, not_found, or in_use
+     */
+    public function permanentlyDeleteDeletedById(int $id): string
+    {
+        if ($this->findDeletedById($id) === null) {
+            return 'not_found';
         }
 
-        $record->updateAttribute('deleted_at', date('Y-m-d H:i:s'));
-        return true;
+        $statement = $this->db->runQuery(
+            'DELETE FROM customers
+             WHERE id = ? AND deleted_at IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM orders WHERE customer_id = customers.id)',
+            [$id]
+        );
+        if ($statement->rowCount() > 0) {
+            return 'deleted';
+        }
+
+        return $this->db->fetchRow(
+            'SELECT id FROM customers WHERE id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        ) === null ? 'not_found' : 'in_use';
     }
 }

@@ -47,9 +47,11 @@ composer check
 
 L'inscription attribue toujours le rôle `user`. Les rôles sont contrôlés côté serveur. Les mots de passe sont hachés et la connexion régénère l'identifiant de session. Les routes de tableau de bord, gestion et administration vérifient l'authentification et les rôles.
 
-Depuis `/customers`, un utilisateur connecté peut créer, consulter et modifier les clients. Les gestionnaires et administrateurs peuvent également les supprimer logiquement après confirmation. La liste affiche dix clients par page et les éléments supprimés n'y apparaissent plus.
+Depuis `/customers`, un utilisateur connecté peut créer, consulter et modifier les clients. Les gestionnaires et administrateurs peuvent les archiver après confirmation; les gestionnaires peuvent les restaurer depuis `/customers/trash`. La suppression définitive dans cette corbeille est réservée à l'administrateur et bloquée si le client possède des commandes. La liste affiche dix clients par page et ignore les clients archivés.
 
-Depuis `/products`, tout utilisateur connecté peut consulter le catalogue et les fiches produits. Les gestionnaires et administrateurs peuvent créer et modifier les produits ainsi que gérer les catégories depuis `/categories`. Les produits sont rattachés à une catégorie et ne sont pas supprimés de la base par cette fonctionnalité.
+Depuis `/products`, tout utilisateur connecté peut consulter le catalogue et les fiches produits. Les gestionnaires et administrateurs peuvent créer, modifier et archiver les produits, ainsi que gérer les catégories depuis `/categories`. Les corbeilles de produits et catégories permettent aux gestionnaires de restaurer un élément. La suppression définitive est réservée à l'administrateur et bloquée si le produit est référencé dans une commande ou si la catégorie contient encore des produits.
+
+L'archivage d'une catégorie est refusé tant qu'elle contient des produits actifs; archivez d'abord ces produits. Une catégorie peut être restaurée avant ses produits archivés. Les catégories et produits sont protégés par les clés étrangères : aucune suppression définitive ne cascade vers les données liées.
 
 Les migrations créent les tables métier ainsi que des données de démonstration. Après une migration réussie, tu peux créer ton propre compte à `/register`.
 

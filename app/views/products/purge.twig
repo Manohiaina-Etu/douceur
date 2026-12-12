@@ -1,0 +1,18 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Suppression définitive — Produits — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <p class="eyebrow">Action irréversible — administrateur</p>
+    <h1>Supprimer définitivement ce produit ?</h1>
+    <p>Cette action effacera définitivement <strong>{{ product.name }}</strong> de la base de données.</p>
+    <p class="muted">La suppression est bloquée si le produit figure dans des lignes de commande, afin de préserver l’historique.</p>
+    {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ base_url }}products/{{ product.id }}/purge">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        <button class="button-danger" type="submit">Supprimer définitivement</button>
+        <a class="button button-secondary" href="{{ base_url }}products/trash">Annuler</a>
+    </form>
+</section>
+{% endblock %}
