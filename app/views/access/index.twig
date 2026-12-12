@@ -9,6 +9,7 @@
     <p class="muted">{{ description }}</p>
     <p>Vous êtes connecté en tant que <strong>{{ user.full_name }}</strong> · rôle {{ user.role }}.</p>
     <div class="access-actions">
+        <a class="button button-secondary" href="{{ base_url }}profile">Gérer mon profil</a>
         <a class="button button-secondary" href="{{ base_url }}products">Consulter les produits</a>
         <a class="button button-secondary" href="{{ base_url }}categories">Consulter les catégories</a>
         <a class="button" href="{{ base_url }}customers">Gérer les clients <span aria-hidden="true">→</span></a>

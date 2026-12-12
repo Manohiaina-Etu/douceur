@@ -38,6 +38,7 @@ composer check
 - `/` : accueil
 - `/register` et `/login` : création de compte et connexion
 - `/dashboard` : accès aux utilisateurs connectés
+- `/profile` : modification du profil et du mot de passe (connexion requise)
 - `/management` : accès aux gestionnaires et administrateurs
 - `/admin` : accès aux administrateurs
 - `/customers` : liste paginée des clients (connexion requise)
@@ -46,6 +47,8 @@ composer check
 - `/posts` et `/api/posts` : exemples Flight conservés dans le squelette
 
 L'inscription attribue toujours le rôle `user`. Les rôles sont contrôlés côté serveur. Les mots de passe sont hachés et la connexion régénère l'identifiant de session. Les routes de tableau de bord, gestion et administration vérifient l'authentification et les rôles.
+
+Depuis `/profile`, un utilisateur connecté peut modifier son nom et son adresse e-mail, ou changer son mot de passe après vérification de l'ancien. Le rôle est affiché en lecture seule et n'est jamais pris en compte lors de la mise à jour du profil.
 
 Depuis `/customers`, un utilisateur connecté peut créer, consulter et modifier les clients. Les gestionnaires et administrateurs peuvent les archiver après confirmation; les gestionnaires peuvent les restaurer depuis `/customers/trash`. La suppression définitive dans cette corbeille est réservée à l'administrateur et bloquée si le client possède des commandes. La liste affiche dix clients par page et ignore les clients archivés.
 
