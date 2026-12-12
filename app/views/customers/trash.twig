@@ -1,0 +1,56 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Corbeille clients — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <p class="muted"><a href="{{ base_url }}customers">← Retour aux clients</a></p>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Éléments archivés</p>
+            <h1>Corbeille des clients</h1>
+        </div>
+    </div>
+
+    {% if success %}
+        <p class="alert alert-success" role="status">{{ success }}</p>
+    {% endif %}
+
+    {% if customers is empty %}
+        <div class="empty-state"><h2>La corbeille est vide</h2></div>
+    {% else %}
+        <p class="muted">{{ total }} client(s) archivé(s).</p>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr><th scope="col">Client</th><th scope="col">Archivé le</th><th scope="col">Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for customer in customers %}
+                        <tr>
+                            <td data-label="Client">{{ customer.full_name }}</td>
+                            <td data-label="Archivé le">{{ customer.deleted_at }}</td>
+                            <td data-label="Actions">
+                                <form class="inline-form" method="post" action="{{ base_url }}customers/{{ customer.id }}/restore">
+                                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                    <button class="button-secondary" type="submit">Restaurer</button>
+                                </form>
+                                {% if role == 'admin' %}
+                                    <a class="danger-link" href="{{ base_url }}customers/{{ customer.id }}/purge">Supprimer définitivement</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if totalPages > 1 %}
+            <nav aria-label="Pagination de la corbeille clients" class="pagination">
+                {% if page > 1 %}<a href="{{ base_url }}customers/trash?page={{ page - 1 }}">Précédent</a>{% endif %}
+                <span>Page {{ page }} / {{ totalPages }}</span>
+                {% if page < totalPages %}<a href="{{ base_url }}customers/trash?page={{ page + 1 }}">Suivant</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+</section>
+{% endblock %}

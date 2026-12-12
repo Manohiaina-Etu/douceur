@@ -26,6 +26,7 @@
     <div class="access-actions">
         {% if role in ['manager', 'admin'] %}
             <a class="button" href="{{ base_url }}products/{{ product.id }}/edit">Modifier le produit</a>
+            <a class="button button-danger" href="{{ base_url }}products/{{ product.id }}/delete">Archiver le produit</a>
         {% endif %}
         <a class="button button-secondary" href="{{ base_url }}categories">Voir les catégories</a>
     </div>

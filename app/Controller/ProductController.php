@@ -99,6 +99,7 @@ class ProductController
         $messages = [
             'created' => 'Le produit a été créé.',
             'updated' => 'Le produit a été modifié.',
+            'deleted' => 'Le produit a été archivé.',
         ];
         $successKey = $query['success'] ?? '';
 
@@ -121,6 +122,23 @@ class ProductController
             'filterErrors' => $filterErrors,
             'role' => $this->currentRole(),
             'success' => is_string($successKey) ? ($messages[$successKey] ?? null) : null,
+        ]);
+    }
+
+    public function trash(): void
+    {
+        $query = $this->app->request()->query->getData();
+        $successKey = $query['success'] ?? '';
+        $messages = [
+            'restored' => 'Le produit a été restauré.',
+            'purged' => 'Le produit a été définitivement supprimé.',
+        ];
+
+        $this->app->render('products/trash', [
+            'products' => $this->products->findDeletedWithCategories(),
+            'success' => is_string($successKey) ? ($messages[$successKey] ?? null) : null,
+            'csrfToken' => $this->csrf->get(),
+            'role' => $this->currentRole(),
         ]);
     }
 
@@ -171,6 +189,113 @@ class ProductController
             'product' => $product,
             'role' => $this->currentRole(),
         ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function confirmDelete($id): void
+    {
+        $product = $this->products->findActiveById((int) $id);
+        if ($product === null) {
+            $this->app->halt(404, 'Produit introuvable.', false);
+            return;
+        }
+
+        $this->app->render('products/delete', [
+            'product' => $product,
+            'csrfToken' => $this->csrf->get(),
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function delete($id): void
+    {
+        $data = $this->app->request()->data->getData();
+        if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
+            $this->app->halt(403, 'Requête refusée.', false);
+            return;
+        }
+        if (!$this->products->softDeleteActiveById((int) $id)) {
+            $this->app->halt(404, 'Produit introuvable.', false);
+            return;
+        }
+
+        $this->app->redirect('/products?success=deleted');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function restore($id): void
+    {
+        $data = $this->app->request()->data->getData();
+        if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
+            $this->app->halt(403, 'Requête refusée.', false);
+            return;
+        }
+
+        $result = $this->products->restoreDeletedById((int) $id);
+        if ($result === 'not_found') {
+            $this->app->halt(404, 'Produit archivé introuvable.', false);
+            return;
+        }
+        if ($result === 'category_deleted') {
+            $this->app->halt(409, 'Restaurez d’abord la catégorie liée à ce produit.', false);
+            return;
+        }
+
+        $this->app->redirect('/products/trash?success=restored');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function confirmPurge($id): void
+    {
+        $product = $this->products->findDeletedById((int) $id);
+        if ($product === null) {
+            $this->app->halt(404, 'Produit archivé introuvable.', false);
+            return;
+        }
+
+        $this->renderPurge($product, null);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function permanentlyDelete($id): void
+    {
+        $productId = (int) $id;
+        $data = $this->app->request()->data->getData();
+        if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
+            $this->app->halt(403, 'Requête refusée.', false);
+            return;
+        }
+
+        $result = $this->products->permanentlyDeleteDeletedById($productId);
+        if ($result === 'not_found') {
+            $this->app->halt(404, 'Produit archivé introuvable.', false);
+            return;
+        }
+        if ($result === 'has_order_lines') {
+            $product = $this->products->findDeletedById($productId);
+            if ($product === null) {
+                $this->app->halt(404, 'Produit archivé introuvable.', false);
+                return;
+            }
+            $this->app->response()->status(422);
+            $this->renderPurge(
+                $product,
+                'Ce produit figure dans l’historique des commandes et ne peut pas être supprimé définitivement.'
+            );
+            return;
+        }
+
+        $this->app->redirect('/products/trash?success=purged');
     }
 
     /**
@@ -253,6 +378,18 @@ class ProductController
             'formError' => $formError,
             'categories' => $this->categories->all(),
             'csrfToken' => $this->csrf->get(),
+        ]);
+    }
+
+    /**
+     * @param array<string,mixed> $product
+     */
+    private function renderPurge(array $product, ?string $error): void
+    {
+        $this->app->render('products/purge', [
+            'product' => $product,
+            'csrfToken' => $this->csrf->get(),
+            'error' => $error,
         ]);
     }
 

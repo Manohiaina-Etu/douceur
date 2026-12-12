@@ -36,9 +36,14 @@
             <p class="eyebrow">Le catalogue de la maison</p>
             <h1>Produits</h1>
         </div>
-        {% if role in ['manager', 'admin'] %}
-            <a class="button" href="{{ base_url }}products/new"><span aria-hidden="true">＋</span> Nouveau produit</a>
-        {% endif %}
+        <div class="access-actions">
+            {% if role in ['manager', 'admin'] %}
+                <a class="button button-secondary" href="{{ base_url }}products/trash">Corbeille</a>
+            {% endif %}
+            {% if role in ['manager', 'admin'] %}
+                <a class="button" href="{{ base_url }}products/new"><span aria-hidden="true">＋</span> Nouveau produit</a>
+            {% endif %}
+        </div>
     </div>
 
     {% if success %}
@@ -142,6 +147,8 @@
                                     {% if role in ['manager', 'admin'] %}
                                         <span class="action-separator" aria-hidden="true">·</span>
                                         <a href="{{ base_url }}products/{{ product.id }}/edit">Modifier</a>
+                                        <span class="action-separator" aria-hidden="true">·</span>
+                                        <a class="danger-link" href="{{ base_url }}products/{{ product.id }}/delete">Archiver</a>
                                     {% endif %}
                                 </td>
                             </tr>
