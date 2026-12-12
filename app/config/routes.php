@@ -15,6 +15,7 @@ use App\Controller\AccessController;
 use App\Controller\CustomerController;
 use App\Controller\CategoryController;
 use App\Controller\ProductController;
+use App\Controller\ProfileController;
 use App\Middleware\AuthenticatedMiddleware;
 use App\Middleware\ManagerRoleMiddleware;
 use App\Middleware\AdminRoleMiddleware;
@@ -35,6 +36,12 @@ $router->group('', function (Router $router) use ($config) {
             ->addMiddleware(AuthenticatedMiddleware::class);
 
         $router->get('/dashboard', [AccessController::class, 'dashboard'])
+            ->addMiddleware(AuthenticatedMiddleware::class);
+        $router->get('/profile', [ProfileController::class, 'show'])
+            ->addMiddleware(AuthenticatedMiddleware::class);
+        $router->post('/profile', [ProfileController::class, 'update'])
+            ->addMiddleware(AuthenticatedMiddleware::class);
+        $router->post('/profile/password', [ProfileController::class, 'changePassword'])
             ->addMiddleware(AuthenticatedMiddleware::class);
         $router->get('/management', [AccessController::class, 'management'])
             ->addMiddleware([

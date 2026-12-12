@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Controller\ProfileController;
 use App\Utils\AuthService;
 use App\Utils\Config;
+use App\Utils\CsrfToken;
 use App\Utils\DatabaseFactory;
+use flight\Engine;
+use flight\net\Request;
 use flight\Session;
+use flight\util\Collection;
 use PHPUnit\Framework\TestCase;
 
 class AuthServiceTest extends TestCase
@@ -112,5 +117,86 @@ class AuthServiceTest extends TestCase
 
         $this->auth->logout();
         self::assertNull($this->auth->currentUser());
+    }
+
+    public function testProfileUpdateIgnoresSubmittedRoleField(): void
+    {
+        self::assertTrue($this->auth->register('Mina Test', 'mina@example.local', 'long-password-123'));
+        self::assertTrue($this->auth->authenticate('mina@example.local', 'long-password-123'));
+        $csrf = new CsrfToken($this->session);
+        $token = $csrf->get();
+        $request = new Request([
+            'url' => '/profile',
+            'base' => '',
+            'method' => 'POST',
+            'referrer' => '',
+            'ip' => '127.0.0.1',
+            'ajax' => false,
+            'scheme' => 'http',
+            'user_agent' => 'PHPUnit',
+            'type' => 'application/x-www-form-urlencoded',
+            'length' => 0,
+            'query' => new Collection([]),
+            'data' => new Collection([
+                'csrf_token' => $token,
+                'full_name' => 'Mina Updated',
+                'email' => 'mina.updated@example.local',
+                'role' => 'admin',
+            ]),
+            'cookies' => new Collection([]),
+            'files' => new Collection([]),
+            'secure' => false,
+            'accept' => 'text/html',
+            'proxy_ip' => '',
+            'host' => 'localhost',
+            'servername' => 'localhost',
+        ]);
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'redirect'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+        $app->expects(self::once())
+            ->method('redirect')
+            ->with('/profile?success=profile');
+
+        $controller = new ProfileController($app, $this->auth, $csrf);
+        $controller->update();
+
+        self::assertSame([
+            'id' => 1,
+            'full_name' => 'Mina Updated',
+            'email' => 'mina.updated@example.local',
+            'role' => 'user',
+        ], $this->auth->currentUser());
+    }
+
+    public function testProfileUpdateRejectsAnEmailAlreadyOwnedByAnotherUser(): void
+    {
+        self::assertTrue($this->auth->register('Mina Test', 'mina@example.local', 'long-password-123'));
+        self::assertTrue($this->auth->register('Lova Test', 'lova@example.local', 'long-password-456'));
+
+        self::assertSame(
+            'email_exists',
+            $this->auth->updateProfile(1, 'Mina Updated', 'LOVA@example.local')
+        );
+    }
+
+    public function testPasswordChangeVerifiesCurrentPasswordAndRegeneratesSession(): void
+    {
+        self::assertTrue($this->auth->register('Mina Test', 'mina@example.local', 'long-password-123'));
+        self::assertTrue($this->auth->authenticate('mina@example.local', 'long-password-123'));
+        $oldSessionId = $this->session->id();
+
+        self::assertSame(
+            'invalid_current_password',
+            $this->auth->changePassword(1, 'wrong-password', 'new-long-password-456')
+        );
+        self::assertSame(
+            'changed',
+            $this->auth->changePassword(1, 'long-password-123', 'new-long-password-456')
+        );
+        self::assertNotSame($oldSessionId, $this->session->id());
+        self::assertTrue($this->auth->authenticate('mina@example.local', 'new-long-password-456'));
     }
 }
