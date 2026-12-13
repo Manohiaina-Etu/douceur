@@ -1,0 +1,123 @@
+{% extends 'layout.twig' %}
+{% block title %}Commande #{{ order.id }} · Douceur{% endblock %}
+{% block body %}
+<section class="card">
+    <p class="eyebrow">Détail de commande</p>
+    <h1>Commande #{{ order.id }}</h1>
+    <p><span class="status">{{ order.status|replace({'_':' '})|title }}</span></p>
+    <div class="details-grid">
+        <div>
+            <span class="muted">Client</span>
+            <strong>{{ order.customer_name }}</strong>
+        </div>
+        <div>
+            <span class="muted">Téléphone</span>
+            <strong>{{ order.customer_phone ?: '—' }}</strong>
+        </div>
+        <div>
+            <span class="muted">Type</span>
+            <strong>{{ order.order_type == 'boutique' ? 'Boutique' : 'Commande spéciale' }}</strong>
+        </div>
+        <div>
+            <span class="muted">Retrait prévu</span>
+            <strong>{{ order.pickup_date|date('d/m/Y à H:i') }}</strong>
+        </div>
+        <div>
+            <span class="muted">Créée par</span>
+            <strong>{{ order.author_name }}</strong>
+        </div>
+    </div>
+    <h2 style="margin-top:32px">Articles</h2>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Produit</th>
+                    <th>Quantité</th>
+                    <th>Prix unitaire enregistré</th>
+                    <th>Sous-total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in order.lines %}
+                <tr>
+                    <td>{{ line.product_name }}</td>
+                    <td>{{ line.quantity }}</td>
+                    <td>{{ line.unit_price|number_format(0, ',', ' ') }} Ar</td>
+                    <td>{{ (line.quantity * line.unit_price)|number_format(0, ',', ' ') }} Ar</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="total-order">Total : {{ order.total_amount|number_format(0, ',', ' ') }} Ar</p>
+    {% if order.notes %}
+    <p><strong>Notes :</strong> {{ order.notes }}</p>
+    {% endif %}
+    <div class="actions">
+        <a class="button button-secondary" href="{{ base_url }}orders">Retour à la liste</a>
+        {% if canEdit %}
+        <a class="button" href="{{ base_url }}orders/{{ order.id }}/edit">Modifier le brouillon</a>
+        {% endif %}
+    </div>
+    {% if order.status == 'draft' or (role in ['manager','admin'] and order.status not in ['livree','annulee']) %}
+    <form method="post" action="{{ base_url }}orders/{{ order.id }}/status" class="status-form"><input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        <label for="status">Action sur la commande</label>
+        <select name="status" id="status" required>
+            <option value="">Choisir une action</option>
+            {% if order.status == 'draft' and role in ['manager','admin'] %}
+            <option value="en_attente">Confirmer la commande</option>
+            {% endif %}
+            {% if role in ['manager','admin'] and order.status == 'en_attente' %}
+            <option value="en_preparation">Passer en préparation</option>
+            {% endif %}
+            {% if role in ['manager','admin'] and order.status == 'en_preparation' %}
+            <option value="prete">Marquer comme prête</option>
+            {% endif %}
+            {% if role in ['manager','admin'] and order.status == 'prete' %}
+            <option value="livree">Marquer comme livrée</option>
+            {% endif %}
+            <option value="annulee">Annuler la commande</option>
+        </select>
+        <button type="submit" class="button-danger">Valider l’action</button>
+    </form>
+    {% endif %}
+</section>
+<style nonce="{{ csp_nonce }}">
+.details-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:20px;margin:24px 0}.details-grid div{display:grid;
+    gap:6px
+}
+.total-order{
+    text-align:right;font-size:22px;
+    font-weight:800;
+    color:var(--ink);
+    margin-top:22px
+}
+.actions{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-top:25px
+    }
+.status-form{
+    margin-top:28px;
+    padding-top:20px;
+    border-top:1px solid var(--border)
+}
+.status-form select{
+    max-width:420px
+}
+.status{
+    display:inline-block;
+    padding:6px 12px;
+    border-radius:999px;
+    background:var(--accent-soft);
+    color:var(--accent-hover);
+    font-size:13px;
+    font-weight:700
+}
+</style>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'layout.twig' %}
+{% block title %}Gestion des commandes · Douceur{% endblock %}
+{% block body %}
+<section class="card">
+    <p class="eyebrow">Espace de travail</p>
+    <h1>Gestion des commandes</h1>
+    <p class="muted">
+        {% if role in ['manager', 'admin'] %}
+        Toutes les commandes de la pâtisserie.
+        {% else %}
+        Retrouvez les commandes que vous avez créées.
+        {% endif %}
+    </p>
+    {% if success %}
+    <div class="alert alert-success">{{ success }}</div>
+    {% endif %}
+    <p><a class="button" href="{{ base_url }}orders/new">＋ Nouvelle commande</a></p>
+    {% if orders is empty %}
+    <p class="muted">Aucune commande pour le moment.</p>
+    {% else %}
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>N°</th>
+                    <th>Client</th>
+                    <th>Retrait</th>
+                    <th>Statut</th>
+                    <th>Total</th>
+                    <th>Créée par</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>#{{ order.id }}</td>
+                <td>{{ order.customer_name }}</td>
+                <td>{{ order.pickup_date|date('d/m/Y H:i') }}</td>
+                <td><span class="status">{{ order.status|replace({'_':' '})|title }}</span></td>
+                <td>{{ order.total_amount|number_format(0, ',', ' ') }} Ar</td>
+                <td>{{ order.author_name }}</td>
+                <td><a href="{{ base_url }}orders/{{ order.id }}">Consulter</a></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

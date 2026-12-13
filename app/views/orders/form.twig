@@ -1,0 +1,120 @@
+{% extends 'layout.twig' %}
+{% block title %}{{ title }} · Douceur{% endblock %}
+{% block body %}
+<section class="card">
+    <p class="eyebrow">Commandes</p><h1>{{ title }}</h1>
+    {% if formError %}<div class="alert alert-error">{{ formError }}</div>{% endif %}
+    {% if errors %}<div class="alert alert-error"><strong>Vérifiez le formulaire :</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+    <form method="post" action="{{ base_url }}{{ action|trim('/') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        <div class="field">
+            <label for="customer_id">Client</label>
+            <select id="customer_id" name="customer_id" required>
+                <option value="">Choisir un client</option>
+                {% for customer in customers %}
+                <option value="{{ customer.id }}" {% if values.customer_id == customer.id ~ '' %}selected{% endif %}>
+                    {{ customer.full_name }}{% if customer.phone %} — {{ customer.phone }}{% endif %}
+                </option>
+                {% endfor %}
+            </select>{% if errors.customer_id %}
+            <p class="field-error">{{ errors.customer_id }}</p>
+            {% endif %}
+        </div>
+        <div class="field">
+            <label for="order_type">Type de commande</label>
+            <select id="order_type" name="order_type">
+                <option value="boutique" {% if values.order_type == 'boutique' %}selected{% endif %}>Boutique</option>
+                <option value="commande_speciale" {% if values.order_type == 'commande_speciale' %}selected{% endif %}>Commande spéciale</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="pickup_date">Date et heure de retrait</label>
+            <input id="pickup_date" type="datetime-local" name="pickup_date" value="{{ values.pickup_date }}" required>
+            {% if errors.pickup_date %}
+            <p class="field-error">{{ errors.pickup_date }}</p>
+            {% endif %}
+        </div>
+        <h2 style="margin-top:30px">Produits commandés</h2>
+        <p class="muted">Le prix actuel du produit est copié dans la commande au moment de son enregistrement.</p>
+        <div id="order-lines">
+            {% for line in values.lines %}
+            <div class="order-line">
+                <div class="field">
+                    <label>Produit</label>
+                    <select name="product_id[]" required>
+                        <option value="">Choisir un produit</option>
+                        {% for product in products %}
+                        <option value="{{ product.id }}" {% if line.product_id == product.id ~ '' %}selected{% endif %}>{{ product.name }} — {{ product.unit_price|number_format(0, ',', ' ') }} Ar</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Quantité</label>
+                    <input type="number" name="quantity[]" min="1" max="10000" value="{{ line.quantity }}" required>
+                </div>
+                <button type="button" class="button-secondary remove-line">Retirer</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% if errors.lines %}
+        <p class="field-error">{{ errors.lines }}</p>
+        {% endif %}
+        <button type="button" class="button-secondary" id="add-line">＋ Ajouter un produit</button>
+        <div class="field">
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes" maxlength="2000">{{ values.notes }}</textarea>
+        </div>
+        <button type="submit">Enregistrer la commande</button> 
+        <a class="button button-secondary" href="{{ base_url }}orders">Annuler</a>
+    </form>
+</section>
+<template id="line-template">
+    <div class="order-line">
+        <div class="field">
+            <label>Produit</label>
+            <select name="product_id[]" required>
+                <option value="">Choisir un produit</option>
+                {% for product in products %}
+                <option value="{{ product.id }}">{{ product.name }} — {{ product.unit_price|number_format(0, ',', ' ') }} Ar</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label>Quantité</label>
+            <input type="number" name="quantity[]" min="1" max="10000" value="1" required>
+        </div>
+        <button type="button" class="button-secondary remove-line">Retirer</button>
+    </div>
+</template>
+<style nonce="{{ csp_nonce }}">
+.order-line{
+    display:grid;
+    grid-template-columns:minmax(0,2fr) minmax(100px,1fr) auto;
+    gap:14px;
+    align-items:end;
+    padding:12px 0;
+    border-bottom:1px solid var(--border)
+}
+.order-line button{
+    margin-bottom:0
+}@media(max-width:650px){
+.order-line{grid-template-columns:1fr 1fr
+}
+.order-line button{
+    grid-column:1/-1
+    }
+}
+</style>
+<script nonce="{{ csp_nonce }}">document.addEventListener('click',function(event){
+    if(event.target.id==='add-line'){
+        const template=document.getElementById('line-template');
+        document.getElementById('order-lines').appendChild(template.content.cloneNode(true));
+    }if(event.target.classList.contains('remove-line')){
+        const lines=document.querySelectorAll('#order-lines .order-line');
+        if(lines.length>1){
+            event.target.closest('.order-line').remove();
+        }
+    }
+});
+</script>
+{% endblock %}
