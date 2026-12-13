@@ -1,0 +1,42 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Corbeille catégories — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <p class="muted"><a href="{{ base_url }}categories">← Retour aux catégories</a></p>
+    <p class="eyebrow">Éléments archivés</p>
+    <h1>Corbeille des catégories</h1>
+    {% if success %}<p class="alert alert-success" role="status">{{ success }}</p>{% endif %}
+
+    {% if categories is empty %}
+        <div class="empty-state"><h2>La corbeille est vide</h2></div>
+    {% else %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr><th scope="col">Catégorie</th><th scope="col">Produits liés</th><th scope="col">Archivée le</th><th scope="col">Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for category in categories %}
+                        <tr>
+                            <td data-label="Catégorie">{{ category.name }}</td>
+                            <td data-label="Produits liés">{{ category.product_count }}</td>
+                            <td data-label="Archivée le">{{ category.deleted_at }}</td>
+                            <td data-label="Actions">
+                                <form class="inline-form" method="post" action="{{ base_url }}categories/{{ category.id }}/restore">
+                                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                    <button class="button-secondary" type="submit">Restaurer</button>
+                                </form>
+                                {% if role == 'admin' %}
+                                    <a class="danger-link" href="{{ base_url }}categories/{{ category.id }}/purge">Supprimer définitivement</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

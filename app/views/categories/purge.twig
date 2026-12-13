@@ -1,0 +1,18 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Suppression définitive — Catégories — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <p class="eyebrow">Action irréversible — administrateur</p>
+    <h1>Supprimer définitivement cette catégorie ?</h1>
+    <p>Cette action effacera définitivement <strong>{{ category.name }}</strong> de la base de données.</p>
+    <p class="muted">La suppression est bloquée tant que des produits, même archivés, y sont liés.</p>
+    {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ base_url }}categories/{{ category.id }}/purge">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        <button class="button-danger" type="submit">Supprimer définitivement</button>
+        <a class="button button-secondary" href="{{ base_url }}categories/trash">Annuler</a>
+    </form>
+</section>
+{% endblock %}

@@ -9,9 +9,14 @@
             <p class="eyebrow">Organisation du catalogue</p>
             <h1>Catégories</h1>
         </div>
-        {% if role in ['manager', 'admin'] %}
-            <a class="button" href="{{ base_url }}categories/new"><span aria-hidden="true">＋</span> Nouvelle catégorie</a>
-        {% endif %}
+        <div class="access-actions">
+            {% if role in ['manager', 'admin'] %}
+                <a class="button button-secondary" href="{{ base_url }}categories/trash">Corbeille</a>
+            {% endif %}
+            {% if role in ['manager', 'admin'] %}
+                <a class="button" href="{{ base_url }}categories/new"><span aria-hidden="true">＋</span> Nouvelle catégorie</a>
+            {% endif %}
+        </div>
     </div>
 
     {% if success %}
@@ -45,7 +50,11 @@
                             <td data-label="Description">{{ category.description ?: '—' }}</td>
                             <td data-label="Produits">{{ category.product_count }}</td>
                             {% if role in ['manager', 'admin'] %}
-                                <td data-label="Actions"><a href="{{ base_url }}categories/{{ category.id }}/edit">Modifier</a></td>
+                                <td data-label="Actions">
+                                    <a href="{{ base_url }}categories/{{ category.id }}/edit">Modifier</a>
+                                    <span class="action-separator" aria-hidden="true">·</span>
+                                    <a class="danger-link" href="{{ base_url }}categories/{{ category.id }}/delete">Archiver</a>
+                                </td>
                             {% endif %}
                         </tr>
                     {% endfor %}

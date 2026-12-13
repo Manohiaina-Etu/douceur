@@ -1,0 +1,12 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Page introuvable — Douceur{% endblock %}
+
+{% block body %}
+<section class="card access-card">
+    <p class="eyebrow">Erreur 404</p>
+    <h1>Cette page n’existe pas</h1>
+    <p class="muted">L’adresse demandée est incorrecte ou la page a été déplacée.</p>
+    <a class="button" href="{{ base_url }}">Retour à l’accueil</a>
+</section>
+{% endblock %}

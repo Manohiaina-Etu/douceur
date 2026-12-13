@@ -1,0 +1,226 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Utils\AuthService;
+use App\Utils\CsrfToken;
+use flight\Engine;
+
+class ProfileController
+{
+    /** @var Engine */
+    private $app;
+
+    /** @var AuthService */
+    private $auth;
+
+    /** @var CsrfToken */
+    private $csrf;
+
+    public function __construct(Engine $app, AuthService $auth, CsrfToken $csrf)
+    {
+        $this->app = $app;
+        $this->auth = $auth;
+        $this->csrf = $csrf;
+    }
+
+    public function show(): void
+    {
+        $user = $this->currentUser();
+        if ($user === null) {
+            return;
+        }
+
+        $query = $this->app->request()->query->getData();
+        $successMessages = [
+            'profile' => 'Vos informations ont été mises à jour.',
+            'password' => 'Votre mot de passe a été changé.',
+        ];
+        $successKey = $this->field($query, 'success');
+
+        $this->renderPage(
+            $user,
+            ['full_name' => $user['full_name'], 'email' => $user['email']],
+            [],
+            null,
+            $successMessages[$successKey] ?? null
+        );
+    }
+
+    public function update(): void
+    {
+        $user = $this->currentUser();
+        if ($user === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        $values = [
+            'full_name' => $this->field($data, 'full_name'),
+            'email' => strtolower($this->field($data, 'email')),
+        ];
+        if (!$this->csrf->isValid($this->field($data, 'csrf_token', false))) {
+            $this->app->response()->status(403);
+            $this->renderPage(
+                $user,
+                $values,
+                [],
+                'La session du formulaire a expiré. Réessayez.',
+                null
+            );
+            return;
+        }
+
+        $errors = [];
+        if (strlen($values['full_name']) < 2 || strlen($values['full_name']) > 120) {
+            $errors['full_name'] = 'Saisissez un nom de 2 à 120 caractères.';
+        }
+        if (strlen($values['email']) > 254
+            || filter_var($values['email'], FILTER_VALIDATE_EMAIL) === false
+        ) {
+            $errors['email'] = 'Saisissez une adresse e-mail valide (254 caractères maximum).';
+        }
+
+        if ($errors !== []) {
+            $this->app->response()->status(422);
+            $this->renderPage($user, $values, $errors, null, null);
+            return;
+        }
+
+        $result = $this->auth->updateProfile($user['id'], $values['full_name'], $values['email']);
+        if ($result === 'email_exists') {
+            $this->app->response()->status(422);
+            $this->renderPage(
+                $user,
+                $values,
+                ['email' => 'Cette adresse e-mail est déjà utilisée.'],
+                null,
+                null
+            );
+            return;
+        }
+        if ($result === 'not_found') {
+            $this->app->halt(404, 'Compte introuvable.', false);
+            return;
+        }
+
+        $this->app->redirect('/profile?success=profile');
+    }
+
+    public function changePassword(): void
+    {
+        $user = $this->currentUser();
+        if ($user === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        if (!$this->csrf->isValid($this->field($data, 'csrf_token', false))) {
+            $this->app->response()->status(403);
+            $this->renderPage(
+                $user,
+                ['full_name' => $user['full_name'], 'email' => $user['email']],
+                [],
+                'La session du formulaire a expiré. Réessayez.',
+                null
+            );
+            return;
+        }
+
+        $currentPassword = $this->field($data, 'current_password', false);
+        $newPassword = $this->field($data, 'new_password', false);
+        $passwordConfirmation = $this->field($data, 'password_confirmation', false);
+        if (strlen($newPassword) < 12 || strlen($newPassword) > 72) {
+            $this->app->response()->status(422);
+            $this->renderPage(
+                $user,
+                ['full_name' => $user['full_name'], 'email' => $user['email']],
+                [],
+                'Le nouveau mot de passe doit contenir entre 12 et 72 caractères.',
+                null
+            );
+            return;
+        }
+        if ($newPassword !== $passwordConfirmation) {
+            $this->app->response()->status(422);
+            $this->renderPage(
+                $user,
+                ['full_name' => $user['full_name'], 'email' => $user['email']],
+                [],
+                'La confirmation du nouveau mot de passe ne correspond pas.',
+                null
+            );
+            return;
+        }
+
+        $result = $this->auth->changePassword($user['id'], $currentPassword, $newPassword);
+        if ($result === 'invalid_current_password') {
+            $this->app->response()->status(422);
+            $this->renderPage(
+                $user,
+                ['full_name' => $user['full_name'], 'email' => $user['email']],
+                [],
+                'Le mot de passe actuel est incorrect.',
+                null
+            );
+            return;
+        }
+        if ($result === 'not_found') {
+            $this->app->halt(404, 'Compte introuvable.', false);
+            return;
+        }
+
+        $this->csrf->rotate();
+        $this->app->redirect('/profile?success=password');
+    }
+
+    /**
+     * @return array{id:int,full_name:string,email:string,role:string}|null
+     */
+    private function currentUser(): ?array
+    {
+        $user = $this->auth->currentUser();
+        if ($user === null) {
+            $this->app->halt(403, 'Accès interdit.', false);
+        }
+
+        return $user;
+    }
+
+    /**
+     * @param array{id:int,full_name:string,email:string,role:string} $user
+     * @param array{full_name:string,email:string} $values
+     * @param array<string,string> $errors
+     */
+    private function renderPage(
+        array $user,
+        array $values,
+        array $errors,
+        ?string $passwordError,
+        ?string $success
+    ): void {
+        $this->app->render('profile/index', [
+            'user' => $user,
+            'values' => $values,
+            'errors' => $errors,
+            'passwordError' => $passwordError,
+            'success' => $success,
+            'csrfToken' => $this->csrf->get(),
+        ]);
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     */
+    private function field(array $data, string $key, bool $trim = true): string
+    {
+        $value = $data[$key] ?? '';
+        if (!is_string($value)) {
+            return '';
+        }
+
+        return $trim ? trim($value) : $value;
+    }
+}

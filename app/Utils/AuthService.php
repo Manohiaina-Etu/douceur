@@ -110,6 +110,60 @@ final class AuthService
         ];
     }
 
+    /**
+     * @return string updated, email_exists, or not_found
+     */
+    public function updateProfile(int $userId, string $fullName, string $email): string
+    {
+        $existingUser = $this->db->fetchRow(
+            'SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id <> ?',
+            [$email, $userId]
+        );
+        if ($existingUser !== null) {
+            return 'email_exists';
+        }
+
+        $statement = $this->db->runQuery(
+            'UPDATE users SET full_name = ?, email = ? WHERE id = ? AND is_active = 1',
+            [$fullName, $email, $userId]
+        );
+        if ($statement->rowCount() > 0) {
+            return 'updated';
+        }
+
+        return $this->db->fetchRow(
+            'SELECT id FROM users WHERE id = ? AND is_active = 1',
+            [$userId]
+        ) === null ? 'not_found' : 'updated';
+    }
+
+    /**
+     * @return string changed, invalid_current_password, or not_found
+     */
+    public function changePassword(int $userId, string $currentPassword, string $newPassword): string
+    {
+        $row = $this->db->fetchRow(
+            'SELECT password_hash FROM users WHERE id = ? AND is_active = 1',
+            [$userId]
+        );
+        if ($row === null) {
+            return 'not_found';
+        }
+
+        $passwordHash = $row->getData()['password_hash'] ?? null;
+        if (!is_string($passwordHash) || !password_verify($currentPassword, $passwordHash)) {
+            return 'invalid_current_password';
+        }
+
+        $this->db->runQuery(
+            'UPDATE users SET password_hash = ? WHERE id = ? AND is_active = 1',
+            [password_hash($newPassword, PASSWORD_DEFAULT), $userId]
+        );
+        $this->session->regenerate(true);
+
+        return 'changed';
+    }
+
     public function logout(): void
     {
         $this->session->clear();

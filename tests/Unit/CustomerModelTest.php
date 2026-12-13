@@ -42,6 +42,13 @@ class CustomerModelTest extends TestCase
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
+        $this->db->exec(
+            'CREATE TABLE orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_id INTEGER NOT NULL,
+                FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT
+            )'
+        );
         $this->customers = new Customer($this->db);
     }
 
@@ -101,5 +108,39 @@ class CustomerModelTest extends TestCase
         self::assertCount(5, $secondPage);
         self::assertSame([2, 3, 4, 5, 6], array_column($firstPage, 'id'));
         self::assertSame([7, 8, 9, 10, 11], array_column($secondPage, 'id'));
+    }
+
+    public function testDeletedCustomerCanBeRestoredOrPurgedOnlyWhenUnreferenced(): void
+    {
+        $created = $this->customers->createCustomer([
+            'full_name' => 'Archived Customer',
+            'phone' => null,
+            'email' => null,
+            'notes' => null,
+        ]);
+        $customerId = (int) $created['id'];
+        self::assertTrue($this->customers->softDeleteActiveById($customerId));
+        self::assertSame(1, $this->customers->countDeleted());
+        self::assertTrue($this->customers->restoreDeletedById($customerId));
+        self::assertNotNull($this->customers->findActiveById($customerId));
+
+        self::assertTrue($this->customers->softDeleteActiveById($customerId));
+        $this->db->runQuery('INSERT INTO orders (customer_id) VALUES (?)', [$customerId]);
+        self::assertSame('in_use', $this->customers->permanentlyDeleteDeletedById($customerId));
+        self::assertNotNull($this->customers->findDeletedById($customerId));
+    }
+
+    public function testUnreferencedDeletedCustomerCanBePermanentlyDeleted(): void
+    {
+        $created = $this->customers->createCustomer([
+            'full_name' => 'Disposable Customer',
+            'phone' => null,
+            'email' => null,
+            'notes' => null,
+        ]);
+        $customerId = (int) $created['id'];
+        self::assertTrue($this->customers->softDeleteActiveById($customerId));
+        self::assertSame('deleted', $this->customers->permanentlyDeleteDeletedById($customerId));
+        self::assertNull($this->customers->findDeletedById($customerId));
     }
 }

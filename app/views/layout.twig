@@ -36,7 +36,7 @@
         }
         a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
         a:hover { color: var(--accent-hover); }
-        a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+        a:focus-visible, button:focus-visible, .site-nav summary:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
             outline: 3px solid rgba(164, 79, 89, 0.35);
             outline-offset: 3px;
         }
@@ -80,19 +80,77 @@
         .brand-copy { display: grid; line-height: 1.2; }
         .brand-copy strong { font-family: Georgia, "Times New Roman", serif; font-size: 22px; letter-spacing: -0.02em; }
         .brand-copy small { margin-top: 4px; color: var(--muted); font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; }
-        .site-nav { display: flex; align-items: center; gap: 8px; }
-        .site-nav a {
-            padding: 9px 14px;
+        .site-nav { flex: 1 1 auto; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+        .site-nav > a,
+        .site-nav > details > summary,
+        .site-nav > form > button {
+            min-height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 14px;
+            border: 1px solid var(--border);
             border-radius: 999px;
             color: var(--muted);
+            background: var(--surface-strong);
             font-size: 14px;
             font-weight: 650;
+            line-height: 1;
             text-decoration: none;
-            transition: background 150ms ease, color 150ms ease, transform 150ms ease;
+            white-space: nowrap;
+            transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
         }
-        .site-nav a:hover { color: var(--accent-hover); background: var(--accent-soft); }
-        .site-nav a.nav-primary { color: #fff; background: var(--accent); }
-        .site-nav a.nav-primary:hover { color: #fff; background: var(--accent-hover); transform: translateY(-1px); }
+        .site-nav > a:hover,
+        .site-nav > details > summary:hover,
+        .site-nav > details[open] > summary,
+        .site-nav > form > button:hover {
+            border-color: #d9b8b8;
+            color: var(--accent-hover);
+            background: var(--accent-soft);
+            box-shadow: none;
+            transform: none;
+        }
+        .site-nav > a.nav-primary { border-color: var(--accent); color: #fff; background: var(--accent); }
+        .site-nav > a.nav-primary:hover { border-color: var(--accent-hover); color: #fff; background: var(--accent-hover); }
+        .site-nav details { position: relative; }
+        .site-nav summary { list-style: none; cursor: pointer; }
+        .site-nav summary::-webkit-details-marker { display: none; }
+        .site-nav summary::after {
+            width: 7px;
+            height: 7px;
+            margin: -4px 0 0 10px;
+            border-right: 1.5px solid currentColor;
+            border-bottom: 1.5px solid currentColor;
+            content: "";
+            transform: rotate(45deg);
+            transition: transform 150ms ease, margin 150ms ease;
+        }
+        .site-nav details[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+        .nav-submenu {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            z-index: 5;
+            min-width: 190px;
+            display: grid;
+            gap: 2px;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--surface-strong);
+            box-shadow: var(--shadow);
+        }
+        .site-nav .nav-submenu a {
+            display: block;
+            padding: 9px 12px;
+            border-radius: 9px;
+            color: var(--muted);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .site-nav .nav-submenu a:hover { color: var(--accent-hover); background: var(--accent-soft); }
+        .site-nav form { display: inline-flex; }
+        .site-nav form button { margin: 0; cursor: pointer; }
         main { width: min(1080px, calc(100% - 48px)); min-height: calc(100vh - 150px); margin: 0 auto; padding: 52px 0 72px; }
         .card {
             padding: clamp(24px, 4vw, 42px);
@@ -280,12 +338,17 @@
         .access-card { max-width: 760px; margin: 0 auto; }
         .access-actions { margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
         .access-actions form button { margin: 0; }
+        .inline-form { display: inline-flex; margin: 0 8px 0 0; }
+        .inline-form button { min-height: 36px; padding: 7px 13px; font-size: 12px; }
+        @media (max-width: 900px) {
+            .header-inner { flex-wrap: wrap; gap: 12px 20px; padding: 13px 0; }
+            .site-nav { flex: 1 0 100%; justify-content: flex-start; }
+        }
         @media (max-width: 700px) {
             .header-inner { width: min(100% - 32px, 560px); min-height: 74px; gap: 12px; flex-wrap: wrap; padding: 13px 0; }
             .brand-mark { width: 39px; height: 39px; border-radius: 13px; }
             .brand-copy strong { font-size: 20px; }
-            .site-nav { width: 100%; justify-content: flex-start; overflow-x: auto; }
-            .site-nav a { padding: 8px 12px; white-space: nowrap; }
+            .site-nav { width: 100%; justify-content: flex-start; flex-wrap: wrap; overflow: visible; }
             main { width: min(100% - 32px, 560px); padding: 30px 0 50px; }
             .hero { min-height: auto; grid-template-columns: 1fr; gap: 8px; }
             .hero-art { min-height: 230px; }
@@ -361,8 +424,47 @@
             </a>
             <nav class="site-nav" aria-label="Navigation principale">
                 <a href="{{ base_url }}">Accueil</a>
-                <a href="{{ base_url }}register">Créer un compte</a>
-                <a class="nav-primary" href="{{ base_url }}login">Connexion</a>
+                {% if auth_user %}
+                    <details>
+                        <summary>Espace</summary>
+                        <div class="nav-submenu">
+                            <a href="{{ base_url }}dashboard">Tableau de bord</a>
+                            {% if auth_user.role in ['manager', 'admin'] %}
+                                <a href="{{ base_url }}management">Gestion</a>
+                            {% endif %}
+                            {% if auth_user.role == 'admin' %}
+                                <a href="{{ base_url }}admin">Administration</a>
+                            {% endif %}
+                        </div>
+                    </details>
+                    <details>
+                        <summary>Catalogue</summary>
+                        <div class="nav-submenu">
+                            <a href="{{ base_url }}products">Produits</a>
+                            <a href="{{ base_url }}categories">Catégories</a>
+                            {% if auth_user.role in ['manager', 'admin'] %}
+                                <a href="{{ base_url }}products/new">Nouveau produit</a>
+                                <a href="{{ base_url }}categories/new">Nouvelle catégorie</a>
+                            {% endif %}
+                        </div>
+                    </details>
+                    <details>
+                        <summary>Clients</summary>
+                        <div class="nav-submenu">
+                            <a href="{{ base_url }}customers">Liste des clients</a>
+                            {% if auth_user.role in ['manager', 'admin'] %}
+                                <a href="{{ base_url }}customers/trash">Clients archivés</a>
+                            {% endif %}
+                        </div>
+                    </details>
+                    <form method="post" action="{{ base_url }}logout">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit">Déconnexion</button>
+                    </form>
+                {% else %}
+                    <a href="{{ base_url }}register">Créer un compte</a>
+                    <a class="nav-primary" href="{{ base_url }}login">Connexion</a>
+                {% endif %}
             </nav>
         </div>
     </header>

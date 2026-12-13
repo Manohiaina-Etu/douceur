@@ -1,0 +1,21 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Archiver une catégorie — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <p class="eyebrow">Suppression logique</p>
+    <h1>Archiver cette catégorie ?</h1>
+    <p>La catégorie <strong>{{ category.name }}</strong> sera masquée des listes de catégories actives et pourra être restaurée par un administrateur.</p>
+    {% if hasActiveProducts %}
+        <p class="alert alert-error" role="alert">Archivez d’abord les produits actifs de cette catégorie.</p>
+    {% else %}
+        <p class="muted">Les produits déjà archivés restent liés à cette catégorie et empêchent sa suppression définitive tant qu’ils existent.</p>
+    {% endif %}
+    <form method="post" action="{{ base_url }}categories/{{ category.id }}/delete">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        {% if not hasActiveProducts %}<button class="button-danger" type="submit">Archiver la catégorie</button>{% endif %}
+        <a class="button button-secondary" href="{{ base_url }}categories">Retour</a>
+    </form>
+</section>
+{% endblock %}
