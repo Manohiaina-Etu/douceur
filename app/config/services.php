@@ -118,6 +118,13 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+$csrf = new CsrfToken($session);
+$auth = null;
+if ($db instanceof SimplePdo) {
+    $auth = new AuthService($db, $session);
+    $twig->addGlobal('auth_user', $auth->currentUser());
+}
+$twig->addGlobal('csrf_token', $csrf->get());
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
@@ -130,12 +137,12 @@ $substitutions = [
     Config::class => $config,
     Environment::class => $twig,
     Session::class => $session,
-    CsrfToken::class => new CsrfToken($session),
+    CsrfToken::class => $csrf,
 ];
 
 if ($db instanceof SimplePdo) {
     $substitutions[SimplePdo::class] = $db;
-    $substitutions[AuthService::class] = new AuthService($db, $session);
+    $substitutions[AuthService::class] = $auth;
 }
 
 $container = $container->addRule('*', [
