@@ -15,6 +15,7 @@ use App\Controller\AccessController;
 use App\Controller\CustomerController;
 use App\Controller\CategoryController;
 use App\Controller\ProductController;
+use App\Controller\OrderController;
 use App\Controller\ProfileController;
 use App\Middleware\AuthenticatedMiddleware;
 use App\Middleware\ManagerRoleMiddleware;
@@ -128,6 +129,16 @@ $router->group('', function (Router $router) use ($config) {
                 ->addMiddleware(ManagerRoleMiddleware::class);
             $router->post('/@id:[0-9]+/update', [ProductController::class, 'update'])
                 ->addMiddleware(ManagerRoleMiddleware::class);
+        }, [AuthenticatedMiddleware::class]);
+
+        $router->group('/orders', function (Router $router) {
+            $router->get('', [OrderController::class, 'index']);
+            $router->get('/new', [OrderController::class, 'createForm']);
+            $router->post('', [OrderController::class, 'create']);
+            $router->get('/@id:[0-9]+', [OrderController::class, 'show']);
+            $router->get('/@id:[0-9]+/edit', [OrderController::class, 'editForm']);
+            $router->post('/@id:[0-9]+/update', [OrderController::class, 'update']);
+            $router->post('/@id:[0-9]+/status', [OrderController::class, 'status']);
         }, [AuthenticatedMiddleware::class]);
 
         $router->get('/posts', [PostController::class, 'index']);
