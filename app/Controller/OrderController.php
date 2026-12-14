@@ -171,12 +171,19 @@ class OrderController
         if (!in_array($values['order_type'], ['boutique', 'commande_speciale'], true)) $errors['order_type'] = 'Type de commande invalide.';
         $date = \DateTime::createFromFormat('Y-m-d\TH:i', $values['pickup_date']);
         if (!$date || $date->format('Y-m-d\TH:i') !== $values['pickup_date']) $errors['pickup_date'] = 'Indiquez une date et une heure de retrait valides.';
-        if (count($values['lines']) < 1 || count($values['lines']) > 30) $errors['lines'] = 'Ajoutez entre 1 et 30 lignes de produits.';
+        if (count($values['lines']) < 1 || count($values['lines']) > 30) {
+            $errors['lines'] = 'Ajoutez entre 1 et 30 lignes de produits.';
+        }
         $productIds = array_map('intval', array_column($this->orders->products(), 'id'));
         foreach ($values['lines'] as $index => $line) {
-            if (filter_var($line['product_id'], FILTER_VALIDATE_INT) === false || !in_array((int) $line['product_id'], $productIds, true) || filter_var($line['quantity'], FILTER_VALIDATE_INT) === false || (int) $line['quantity'] < 1 || (int) $line['quantity'] > 10000) {
-                $errors['lines'] = 'Chaque ligne doit contenir un produit et une quantité entière positive.';
-                break;
+            if (filter_var($line['product_id'], FILTER_VALIDATE_INT) === false
+                || !in_array((int) $line['product_id'], $productIds, true)
+            ) {
+                $errors['product_id_' . $index] = 'Sélectionnez un produit valide.';
+            }
+            $quantity = filter_var($line['quantity'], FILTER_VALIDATE_INT);
+            if (!is_int($quantity) || $quantity < 1 || $quantity > 10000) {
+                $errors['quantity_' . $index] = 'Saisissez une quantité entière de 1 à 10 000.';
             }
         }
         return $errors;

@@ -3,13 +3,12 @@
 {% block body %}
 <section class="card">
     <p class="eyebrow">Commandes</p><h1>{{ title }}</h1>
-    {% if formError %}<div class="alert alert-error">{{ formError }}</div>{% endif %}
-    {% if errors %}<div class="alert alert-error"><strong>Vérifiez le formulaire :</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if formError %}<p class="alert alert-error" role="alert">{{ formError }}</p>{% endif %}
     <form method="post" action="{{ base_url }}{{ action|trim('/') }}">
         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
         <div class="field">
-            <label for="customer_id">Client</label>
-            <select id="customer_id" name="customer_id" required>
+            <label for="customer_id">Client <span aria-hidden="true">*</span></label>
+            <select id="customer_id" name="customer_id" required aria-describedby="{{ errors.customer_id ? 'customer_id_error' : '' }}">
                 <option value="">Choisir un client</option>
                 {% for customer in customers %}
                 <option value="{{ customer.id }}" {% if values.customer_id == customer.id ~ '' %}selected{% endif %}>
@@ -17,21 +16,25 @@
                 </option>
                 {% endfor %}
             </select>{% if errors.customer_id %}
-            <p class="field-error">{{ errors.customer_id }}</p>
+            <p id="customer_id_error" class="field-error" role="alert">{{ errors.customer_id }}</p>
             {% endif %}
         </div>
         <div class="field">
-            <label for="order_type">Type de commande</label>
-            <select id="order_type" name="order_type">
+            <label for="order_type">Type de commande <span aria-hidden="true">*</span></label>
+            <select id="order_type" name="order_type" required aria-describedby="{{ errors.order_type ? 'order_type_error' : '' }}">
                 <option value="boutique" {% if values.order_type == 'boutique' %}selected{% endif %}>Boutique</option>
                 <option value="commande_speciale" {% if values.order_type == 'commande_speciale' %}selected{% endif %}>Commande spéciale</option>
             </select>
+            {% if errors.order_type %}
+                <p id="order_type_error" class="field-error" role="alert">{{ errors.order_type }}</p>
+            {% endif %}
         </div>
         <div class="field">
-            <label for="pickup_date">Date et heure de retrait</label>
-            <input id="pickup_date" type="datetime-local" name="pickup_date" value="{{ values.pickup_date }}" required>
+            <label for="pickup_date">Date et heure de retrait <span aria-hidden="true">*</span></label>
+            <input id="pickup_date" type="datetime-local" name="pickup_date" value="{{ values.pickup_date }}" required
+                aria-describedby="{{ errors.pickup_date ? 'pickup_date_error' : '' }}">
             {% if errors.pickup_date %}
-            <p class="field-error">{{ errors.pickup_date }}</p>
+            <p id="pickup_date_error" class="field-error" role="alert">{{ errors.pickup_date }}</p>
             {% endif %}
         </div>
         <h2 style="margin-top:30px">Produits commandés</h2>
@@ -40,26 +43,34 @@
             {% for line in values.lines %}
             <div class="order-line">
                 <div class="field">
-                    <label>Produit</label>
-                    <select name="product_id[]" required>
+                    <label for="product_{{ loop.index0 }}">Produit <span aria-hidden="true">*</span></label>
+                    <select id="product_{{ loop.index0 }}" name="product_id[]" required
+                        aria-describedby="{{ errors['product_id_' ~ loop.index0] ? 'product_error_' ~ loop.index0 : '' }}">
                         <option value="">Choisir un produit</option>
                         {% for product in products %}
                         <option value="{{ product.id }}" {% if line.product_id == product.id ~ '' %}selected{% endif %}>{{ product.name }} — {{ product.unit_price|number_format(0, ',', ' ') }} Ar</option>
                         {% endfor %}
                     </select>
+                    {% if errors['product_id_' ~ loop.index0] %}
+                        <p id="product_error_{{ loop.index0 }}" class="field-error" role="alert">{{ errors['product_id_' ~ loop.index0] }}</p>
+                    {% endif %}
                 </div>
                 <div class="field">
-                    <label>Quantité</label>
-                    <input type="number" name="quantity[]" min="1" max="10000" value="{{ line.quantity }}" required>
+                    <label for="quantity_{{ loop.index0 }}">Quantité <span aria-hidden="true">*</span></label>
+                    <input id="quantity_{{ loop.index0 }}" type="number" name="quantity[]" min="1" max="10000" value="{{ line.quantity }}" required
+                        aria-describedby="{{ errors['quantity_' ~ loop.index0] ? 'quantity_error_' ~ loop.index0 : '' }}">
+                    {% if errors['quantity_' ~ loop.index0] %}
+                        <p id="quantity_error_{{ loop.index0 }}" class="field-error" role="alert">{{ errors['quantity_' ~ loop.index0] }}</p>
+                    {% endif %}
                 </div>
                 <button type="button" class="button-secondary remove-line">Retirer</button>
             </div>
             {% endfor %}
         </div>
         {% if errors.lines %}
-        <p class="field-error">{{ errors.lines }}</p>
+        <p id="lines_error" class="field-error" role="alert">{{ errors.lines }}</p>
         {% endif %}
-        <button type="button" class="button-secondary" id="add-line">＋ Ajouter un produit</button>
+        <button type="button" class="button-secondary" id="add-line" {% if values.lines|length >= 30 %}disabled{% endif %}>＋ Ajouter un produit</button>
         <div class="field">
             <label for="notes">Notes</label>
             <textarea id="notes" name="notes" maxlength="2000">{{ values.notes }}</textarea>
@@ -71,17 +82,19 @@
 <template id="line-template">
     <div class="order-line">
         <div class="field">
-            <label>Produit</label>
+            <label>Produit <span aria-hidden="true">*</span>
             <select name="product_id[]" required>
                 <option value="">Choisir un produit</option>
                 {% for product in products %}
                 <option value="{{ product.id }}">{{ product.name }} — {{ product.unit_price|number_format(0, ',', ' ') }} Ar</option>
                 {% endfor %}
             </select>
+            </label>
         </div>
         <div class="field">
-            <label>Quantité</label>
+            <label>Quantité <span aria-hidden="true">*</span>
             <input type="number" name="quantity[]" min="1" max="10000" value="1" required>
+            </label>
         </div>
         <button type="button" class="button-secondary remove-line">Retirer</button>
     </div>
@@ -106,14 +119,20 @@
 }
 </style>
 <script nonce="{{ csp_nonce }}">document.addEventListener('click',function(event){
-    if(event.target.id==='add-line'){
-        const template=document.getElementById('line-template');
-        document.getElementById('order-lines').appendChild(template.content.cloneNode(true));
-    }if(event.target.classList.contains('remove-line')){
-        const lines=document.querySelectorAll('#order-lines .order-line');
-        if(lines.length>1){
-            event.target.closest('.order-line').remove();
+    const target=event.target;
+    if(!(target instanceof Element)){return;}
+    if(target.closest('#add-line')){
+        const lines=document.getElementById('order-lines');
+        if(lines.children.length<30){
+            const template=document.getElementById('line-template');
+            lines.appendChild(template.content.cloneNode(true));
         }
+        document.getElementById('add-line').disabled=lines.children.length>=30;
+    }else if(target.closest('.remove-line')){
+        const line=target.closest('.order-line');
+        const lines=document.getElementById('order-lines');
+        if(lines.children.length>1){line.remove();}
+        document.getElementById('add-line').disabled=lines.children.length>=30;
     }
 });
 </script>

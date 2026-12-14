@@ -30,7 +30,8 @@ class AuthController
     {
         $this->app->render('auth/register', [
             'csrfToken' => $this->csrf->get(),
-            'error' => null,
+            'errors' => [],
+            'formError' => null,
             'values' => ['full_name' => '', 'email' => ''],
         ]);
     }
@@ -47,29 +48,38 @@ class AuthController
 
         if (!$this->csrf->isValid($this->field($data, 'csrf_token', false))) {
             $this->app->response()->status(403);
-            $this->renderRegister('La session du formulaire a expiré. Réessayez.', $values);
+            $this->renderRegister($values, [], 'La session du formulaire a expiré. Réessayez.');
             return;
         }
 
-        if (strlen($values['full_name']) < 2
-            || strlen($values['full_name']) > 120
-            || filter_var($values['email'], FILTER_VALIDATE_EMAIL) === false
+        $errors = [];
+        if (strlen($values['full_name']) < 2 || strlen($values['full_name']) > 120) {
+            $errors['full_name'] = 'Saisissez un nom de 2 à 120 caractères.';
+        }
+        if (filter_var($values['email'], FILTER_VALIDATE_EMAIL) === false
             || strlen($values['email']) > 254
-            || strlen($password) < 12
-            || strlen($password) > 72
-            || $password !== $passwordConfirmation
         ) {
+            $errors['email'] = 'Saisissez une adresse e-mail valide (254 caractères maximum).';
+        }
+        if (strlen($password) < 12 || strlen($password) > 72) {
+            $errors['password'] = 'Le mot de passe doit contenir entre 12 et 72 caractères.';
+        }
+        if ($password !== $passwordConfirmation) {
+            $errors['password_confirmation'] = 'La confirmation du mot de passe ne correspond pas.';
+        }
+        if ($errors !== []) {
             $this->app->response()->status(422);
-            $this->renderRegister(
-                'Vérifiez votre nom, votre adresse e-mail et votre mot de passe (12 à 72 caractères).',
-                $values
-            );
+            $this->renderRegister($values, $errors, null);
             return;
         }
 
         if (!$this->auth->register($values['full_name'], $values['email'], $password)) {
             $this->app->response()->status(422);
-            $this->renderRegister('Impossible de créer un compte avec ces informations.', $values);
+            $this->renderRegister(
+                $values,
+                ['email' => 'Impossible de créer un compte avec cette adresse e-mail.'],
+                null
+            );
             return;
         }
 
@@ -88,6 +98,7 @@ class AuthController
             'error' => null,
             'success' => null,
             'email' => '',
+            'emailError' => null,
         ]);
     }
 
@@ -100,6 +111,18 @@ class AuthController
         if (!$this->csrf->isValid($this->field($data, 'csrf_token', false))) {
             $this->app->response()->status(403);
             $this->renderLogin('La session du formulaire a expiré. Réessayez.', $email);
+            return;
+        }
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strlen($email) > 254) {
+            $this->app->response()->status(422);
+            $this->app->render('auth/login', [
+                'csrfToken' => $this->csrf->get(),
+                'error' => null,
+                'success' => null,
+                'email' => $email,
+                'emailError' => 'Saisissez une adresse e-mail valide (254 caractères maximum).',
+            ]);
             return;
         }
 
@@ -141,12 +164,14 @@ class AuthController
 
     /**
      * @param array{full_name:string,email:string} $values
+     * @param array<string,string> $errors
      */
-    private function renderRegister(string $error, array $values): void
+    private function renderRegister(array $values, array $errors, ?string $formError): void
     {
         $this->app->render('auth/register', [
             'csrfToken' => $this->csrf->get(),
-            'error' => $error,
+            'errors' => $errors,
+            'formError' => $formError,
             'values' => $values,
         ]);
     }
@@ -158,6 +183,7 @@ class AuthController
             'error' => $error,
             'success' => null,
             'email' => $email,
+            'emailError' => null,
         ]);
     }
 }

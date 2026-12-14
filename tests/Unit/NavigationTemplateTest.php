@@ -45,6 +45,67 @@ class NavigationTemplateTest extends TestCase
         $this->assertStringContainsString('Retour à l’accueil', $html);
     }
 
+    public function testPostFormsDisableSubmitControlsAfterSubmission(): void
+    {
+        $html = $this->render('welcome.twig', null);
+
+        $this->assertStringContainsString("form.dataset.submitting = 'true'", $html);
+        $this->assertStringContainsString('button.disabled = true', $html);
+    }
+
+    public function testRegistrationShowsFieldErrorAndKeepsNonSensitiveValues(): void
+    {
+        $loader = new FilesystemLoader(dirname(__DIR__, 2) . '/app/views');
+        $twig = new Environment($loader);
+        $twig->addGlobal('base_url', 'http://localhost/');
+        $twig->addGlobal('csp_nonce', 'test-nonce');
+        $twig->addGlobal('auth_user', null);
+        $twig->addGlobal('csrf_token', 'test-csrf-token');
+
+        $html = $twig->render('auth/register.twig', [
+            'csrfToken' => 'test-csrf-token',
+            'errors' => ['email' => 'Adresse e-mail invalide.'],
+            'formError' => null,
+            'values' => ['full_name' => 'Mina Test', 'email' => 'invalid-email'],
+        ]);
+
+        $this->assertStringContainsString('value="Mina Test"', $html);
+        $this->assertStringContainsString('value="invalid-email"', $html);
+        $this->assertStringContainsString('aria-describedby="email_error"', $html);
+        $this->assertStringContainsString('id="email_error"', $html);
+    }
+
+    public function testOrderTemplateAssociatesLineErrorsWithTheirControls(): void
+    {
+        $loader = new FilesystemLoader(dirname(__DIR__, 2) . '/app/views');
+        $twig = new Environment($loader);
+        $twig->addGlobal('base_url', 'http://localhost/');
+        $twig->addGlobal('csp_nonce', 'test-nonce');
+        $twig->addGlobal('auth_user', null);
+        $twig->addGlobal('csrf_token', 'test-csrf-token');
+
+        $html = $twig->render('orders/form.twig', [
+            'title' => 'Nouvelle commande',
+            'formError' => null,
+            'errors' => ['quantity_0' => 'Saisissez une quantité valide.'],
+            'action' => '/orders',
+            'csrfToken' => 'test-csrf-token',
+            'customers' => [['id' => 1, 'full_name' => 'Mina Test', 'phone' => null]],
+            'products' => [['id' => 1, 'name' => 'Tarte', 'unit_price' => 1000]],
+            'values' => [
+                'customer_id' => '1',
+                'order_type' => 'boutique',
+                'pickup_date' => '2026-12-15T10:00',
+                'notes' => '',
+                'lines' => [['product_id' => '1', 'quantity' => '0']],
+            ],
+        ]);
+
+        $this->assertStringContainsString('aria-describedby="quantity_error_0"', $html);
+        $this->assertStringContainsString('id="quantity_error_0"', $html);
+        $this->assertStringContainsString('Saisissez une quantité valide.', $html);
+    }
+
     /**
      * @param array{id:int,full_name:string,email:string,role:string}|null $user
      */

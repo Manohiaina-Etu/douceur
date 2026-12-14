@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\ProfileController;
+use App\Controller\AuthController;
 use App\Utils\AuthService;
 use App\Utils\Config;
 use App\Utils\CsrfToken;
 use App\Utils\DatabaseFactory;
 use flight\Engine;
+use flight\net\Response;
 use flight\net\Request;
 use flight\Session;
 use flight\util\Collection;
@@ -169,6 +171,68 @@ class AuthServiceTest extends TestCase
             'email' => 'mina.updated@example.local',
             'role' => 'user',
         ], $this->auth->currentUser());
+    }
+
+    public function testRegistrationReturnsFieldErrorsAndRetainsNonSensitiveInput(): void
+    {
+        $csrf = new CsrfToken($this->session);
+        $request = new Request([
+            'url' => '/register',
+            'base' => '',
+            'method' => 'POST',
+            'referrer' => '',
+            'ip' => '127.0.0.1',
+            'ajax' => false,
+            'scheme' => 'http',
+            'user_agent' => 'PHPUnit',
+            'type' => 'application/x-www-form-urlencoded',
+            'length' => 0,
+            'query' => new Collection([]),
+            'data' => new Collection([
+                'csrf_token' => $csrf->get(),
+                'full_name' => 'A',
+                'email' => 'invalid-email',
+                'password' => 'short',
+                'password_confirmation' => 'different',
+            ]),
+            'cookies' => new Collection([]),
+            'files' => new Collection([]),
+            'secure' => false,
+            'accept' => 'text/html',
+            'proxy_ip' => '',
+            'host' => 'localhost',
+            'servername' => 'localhost',
+        ]);
+        $response = $this->getMockBuilder(Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['status'])
+            ->getMock();
+        $response->expects(self::once())->method('status')->with(422);
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'response', 'render'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+        $app->method('response')->willReturn($response);
+        $app->expects(self::once())
+            ->method('render')
+            ->with(
+                'auth/register',
+                self::callback(static function (array $data): bool {
+                    return isset(
+                        $data['errors']['full_name'],
+                        $data['errors']['email'],
+                        $data['errors']['password'],
+                        $data['errors']['password_confirmation']
+                    )
+                        && $data['values']['full_name'] === 'A'
+                        && $data['values']['email'] === 'invalid-email';
+                })
+            );
+
+        $controller = new AuthController($app, $this->auth, $csrf);
+        $controller->register();
     }
 
     public function testProfileUpdateRejectsAnEmailAlreadyOwnedByAnotherUser(): void

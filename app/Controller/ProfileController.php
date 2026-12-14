@@ -44,6 +44,8 @@ class ProfileController
             $user,
             ['full_name' => $user['full_name'], 'email' => $user['email']],
             [],
+            [],
+            null,
             null,
             $successMessages[$successKey] ?? null
         );
@@ -67,7 +69,9 @@ class ProfileController
                 $user,
                 $values,
                 [],
+                [],
                 'La session du formulaire a expiré. Réessayez.',
+                null,
                 null
             );
             return;
@@ -85,7 +89,7 @@ class ProfileController
 
         if ($errors !== []) {
             $this->app->response()->status(422);
-            $this->renderPage($user, $values, $errors, null, null);
+            $this->renderPage($user, $values, $errors, [], null, null, null);
             return;
         }
 
@@ -96,6 +100,8 @@ class ProfileController
                 $user,
                 $values,
                 ['email' => 'Cette adresse e-mail est déjà utilisée.'],
+                [],
+                null,
                 null,
                 null
             );
@@ -123,6 +129,8 @@ class ProfileController
                 $user,
                 ['full_name' => $user['full_name'], 'email' => $user['email']],
                 [],
+                [],
+                null,
                 'La session du formulaire a expiré. Réessayez.',
                 null
             );
@@ -138,7 +146,9 @@ class ProfileController
                 $user,
                 ['full_name' => $user['full_name'], 'email' => $user['email']],
                 [],
-                'Le nouveau mot de passe doit contenir entre 12 et 72 caractères.',
+                ['new_password' => 'Le nouveau mot de passe doit contenir entre 12 et 72 caractères.'],
+                null,
+                null,
                 null
             );
             return;
@@ -149,7 +159,9 @@ class ProfileController
                 $user,
                 ['full_name' => $user['full_name'], 'email' => $user['email']],
                 [],
-                'La confirmation du nouveau mot de passe ne correspond pas.',
+                ['password_confirmation' => 'La confirmation du nouveau mot de passe ne correspond pas.'],
+                null,
+                null,
                 null
             );
             return;
@@ -162,7 +174,9 @@ class ProfileController
                 $user,
                 ['full_name' => $user['full_name'], 'email' => $user['email']],
                 [],
-                'Le mot de passe actuel est incorrect.',
+                ['current_password' => 'Le mot de passe actuel est incorrect.'],
+                null,
+                null,
                 null
             );
             return;
@@ -193,19 +207,24 @@ class ProfileController
      * @param array{id:int,full_name:string,email:string,role:string} $user
      * @param array{full_name:string,email:string} $values
      * @param array<string,string> $errors
+     * @param array<string,string> $passwordErrors
      */
     private function renderPage(
         array $user,
         array $values,
         array $errors,
-        ?string $passwordError,
+        array $passwordErrors,
+        ?string $formError,
+        ?string $passwordFormError,
         ?string $success
     ): void {
         $this->app->render('profile/index', [
             'user' => $user,
             'values' => $values,
             'errors' => $errors,
-            'passwordError' => $passwordError,
+            'passwordErrors' => $passwordErrors,
+            'formError' => $formError,
+            'passwordFormError' => $passwordFormError,
             'success' => $success,
             'csrfToken' => $this->csrf->get(),
         ]);

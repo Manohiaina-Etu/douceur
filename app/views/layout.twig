@@ -209,6 +209,12 @@
         .button-secondary:hover { border-color: var(--accent); color: var(--accent-hover); background: var(--accent-soft); box-shadow: none; }
         .button-danger { border-color: #b94747; background: #b94747; }
         .button-danger:hover { background: #963838; }
+        button:disabled, input[type="submit"]:disabled {
+            cursor: wait;
+            opacity: 0.65;
+            transform: none;
+            box-shadow: none;
+        }
         form { margin: 0; }
         label { display: block; margin: 18px 0 7px; color: var(--ink); font-size: 14px; font-weight: 700; }
         input, textarea, select {
@@ -474,5 +480,21 @@
         {% block body %}{% endblock %}
     </main>
     <footer class="site-footer">Douceur · une gestion simple, tout en douceur</footer>
+    <script nonce="{{ csp_nonce }}">
+        document.addEventListener('submit', function (event) {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post') {
+                return;
+            }
+            if (form.dataset.submitting === 'true') {
+                event.preventDefault();
+                return;
+            }
+            form.dataset.submitting = 'true';
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (button) {
+                button.disabled = true;
+            });
+        }, true);
+    </script>
 </body>
 </html>
