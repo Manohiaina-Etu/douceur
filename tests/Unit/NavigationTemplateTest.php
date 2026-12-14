@@ -17,9 +17,10 @@ class NavigationTemplateTest extends TestCase
         $this->assertStringContainsString('Connexion', $html);
         $this->assertStringContainsString('Créer un compte', $html);
         $this->assertStringNotContainsString('Déconnexion', $html);
+        $this->assertStringNotContainsString('Compte', $html);
     }
 
-    public function testConnectedNavigationShowsRoleMenusAndLogout(): void
+    public function testConnectedNavigationShowsRoleMenusAndAccountSubmenu(): void
     {
         $html = $this->render('access/index.twig', [
             'id' => 7,
@@ -31,6 +32,9 @@ class NavigationTemplateTest extends TestCase
         $this->assertStringContainsString('Tableau de bord', $html);
         $this->assertStringContainsString('Nouveau produit', $html);
         $this->assertStringContainsString('Clients archivés', $html);
+        $this->assertStringContainsString('<summary>Compte</summary>', $html);
+        $this->assertStringContainsString('href="http://localhost/profile">Profil</a>', $html);
+        $this->assertStringContainsString('action="http://localhost/logout"', $html);
         $this->assertStringContainsString('Déconnexion', $html);
         $this->assertStringNotContainsString('href="http://localhost/login"', $html);
         $this->assertStringNotContainsString('Consulter les produits', $html);
