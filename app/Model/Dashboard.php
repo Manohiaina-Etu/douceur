@@ -83,4 +83,33 @@ class Dashboard
         $data = $row === null ? [] : $row->getData();
         return (int) ($data['total'] ?? 0);
     }
+
+    public function lowStockCount(int $threshold): int
+    {
+        $row = $this->db->fetchRow(
+            'SELECT COUNT(*) AS total
+             FROM products
+             WHERE deleted_at IS NULL AND stock_qty <= ?',
+            [$threshold]
+        );
+        $data = $row === null ? [] : $row->getData();
+        return (int) ($data['total'] ?? 0);
+    }
+
+    public function overdueOrderCount(string $now, int $userId, bool $manager): int
+    {
+        $sql = "SELECT COUNT(*) AS total
+                FROM orders
+                WHERE pickup_date < ?
+                  AND status NOT IN ('livree', 'annulee', 'draft')";
+        $params = [$now];
+        if (!$manager) {
+            $sql .= ' AND user_id = ?';
+            $params[] = $userId;
+        }
+
+        $row = $this->db->fetchRow($sql, $params);
+        $data = $row === null ? [] : $row->getData();
+        return (int) ($data['total'] ?? 0);
+    }
 }

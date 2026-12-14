@@ -67,6 +67,12 @@ class ProductController
             }
         }
 
+        $stockFilter = $this->queryField($query, 'stock');
+        if (!in_array($stockFilter, ['', 'low'], true)) {
+            $filterErrors[] = 'Le filtre de stock est invalide.';
+            $stockFilter = '';
+        }
+
         $sortableColumns = ['name', 'category', 'unit_price', 'stock_qty', 'is_available'];
         $sort = $this->queryField($query, 'sort');
         if ($sort === '') {
@@ -91,6 +97,7 @@ class ProductController
                 'search' => $search,
                 'category' => $categoryId === null ? $category : (string) $categoryId,
                 'availability' => $availability === null ? $availabilityValue : (string) $availability,
+                'stock' => $stockFilter,
                 'sort' => $column,
                 'direction' => $nextDirection,
             ], '', '&', PHP_QUERY_RFC3986);
@@ -116,16 +123,18 @@ class ProductController
                 $categoryId,
                 $availability,
                 $sort,
-                $direction
+                $direction,
+                $stockFilter === 'low'
             ),
             'categories' => $this->categories->all(),
             'search' => $search,
             'categoryId' => $categoryId === null ? $category : (string) $categoryId,
             'availability' => $availability === null ? $availabilityValue : (string) $availability,
+            'stockFilter' => $stockFilter,
             'sortQueries' => $sortQueries,
             'sort' => $sort,
             'direction' => $direction,
-            'hasFilters' => $search !== '' || $categoryId !== null || $availability !== null,
+            'hasFilters' => $search !== '' || $categoryId !== null || $availability !== null || $stockFilter === 'low',
             'filterErrors' => $filterErrors,
             'role' => $this->currentRole(),
             'success' => is_string($successKey) ? ($messages[$successKey] ?? null) : null,

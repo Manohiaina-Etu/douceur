@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Dashboard;
+use App\Model\Product;
 use flight\database\SimplePdo;
 use flight\Engine;
 
@@ -32,6 +33,7 @@ class DashboardController
         $manager = in_array((string) ($user['role'] ?? ''), ['manager', 'admin'], true);
         $query = $this->app->request()->query->getData();
         $period = isset($query['period']) && is_string($query['period']) ? $query['period'] : '30d';
+        $now = new \DateTimeImmutable('now');
         $today = new \DateTimeImmutable('today');
         $end = $today;
         $start = $today->modify('-29 days');
@@ -76,6 +78,12 @@ class DashboardController
             'end' => $endDate,
             'metrics' => $metrics,
             'todayOrders' => $this->dashboard->todayOrders($userId, $manager, $today->format('Y-m-d')),
+            'lowStockCount' => $this->dashboard->lowStockCount(Product::LOW_STOCK_THRESHOLD),
+            'overdueOrderCount' => $this->dashboard->overdueOrderCount(
+                $now->format('Y-m-d H:i:s'),
+                $userId,
+                $manager
+            ),
             'evolution' => $evolution,
             'scopeLabel' => $manager ? 'Toutes les commandes' : 'Vos commandes',
         ]);
