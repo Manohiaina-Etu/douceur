@@ -12,6 +12,9 @@
     {% if success %}
         <p class="alert alert-success" role="status">{{ success }}</p>
     {% endif %}
+    {% if formError %}
+        <p class="alert alert-error" role="alert">{{ formError }}</p>
+    {% endif %}
 
     <h2>Informations personnelles</h2>
     <form method="post" action="{{ base_url }}profile">
@@ -43,25 +46,37 @@
 
     <h2>Changer le mot de passe</h2>
     <p class="muted">Saisissez votre mot de passe actuel pour confirmer le changement. Le nouveau mot de passe doit contenir 12 à 72 caractères.</p>
-    {% if passwordError %}
-        <p class="alert alert-error" role="alert">{{ passwordError }}</p>
+    {% if passwordFormError %}
+        <p class="alert alert-error" role="alert">{{ passwordFormError }}</p>
     {% endif %}
     <form method="post" action="{{ base_url }}profile/password">
         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
 
         <div class="field">
             <label for="current_password">Mot de passe actuel</label>
-            <input id="current_password" name="current_password" type="password" required autocomplete="current-password">
+            <input id="current_password" name="current_password" type="password" required autocomplete="current-password"
+                aria-describedby="{{ passwordErrors.current_password ? 'current_password_error' : '' }}">
+            {% if passwordErrors.current_password %}
+                <p id="current_password_error" class="field-error" role="alert">{{ passwordErrors.current_password }}</p>
+            {% endif %}
         </div>
 
         <div class="field">
             <label for="new_password">Nouveau mot de passe</label>
-            <input id="new_password" name="new_password" type="password" minlength="12" maxlength="72" required autocomplete="new-password">
+            <input id="new_password" name="new_password" type="password" minlength="12" maxlength="72" required autocomplete="new-password"
+                aria-describedby="{{ passwordErrors.new_password ? 'new_password_error' : '' }}">
+            {% if passwordErrors.new_password %}
+                <p id="new_password_error" class="field-error" role="alert">{{ passwordErrors.new_password }}</p>
+            {% endif %}
         </div>
 
         <div class="field">
             <label for="password_confirmation">Confirmer le nouveau mot de passe</label>
-            <input id="password_confirmation" name="password_confirmation" type="password" minlength="12" maxlength="72" required autocomplete="new-password">
+            <input id="password_confirmation" name="password_confirmation" type="password" minlength="12" maxlength="72" required autocomplete="new-password"
+                aria-describedby="{{ passwordErrors.password_confirmation ? 'password_confirmation_error' : '' }}">
+            {% if passwordErrors.password_confirmation %}
+                <p id="password_confirmation_error" class="field-error" role="alert">{{ passwordErrors.password_confirmation }}</p>
+            {% endif %}
         </div>
 
         <button type="submit">Changer le mot de passe</button>

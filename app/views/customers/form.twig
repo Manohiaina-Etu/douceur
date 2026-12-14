@@ -27,7 +27,7 @@
 
         <div class="field">
             <label for="phone">Téléphone</label>
-            <input id="phone" name="phone" type="tel" maxlength="50" value="{{ values.phone }}"
+            <input id="phone" name="phone" type="tel" maxlength="50" pattern="[0-9+().\s-]+" value="{{ values.phone }}"
                 aria-describedby="{{ errors.phone ? 'phone_error' : '' }}">
             {% if errors.phone %}
                 <p id="phone_error" class="field-error" role="alert">{{ errors.phone }}</p>
