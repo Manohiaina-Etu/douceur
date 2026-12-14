@@ -1,0 +1,72 @@
+{% extends 'layout.twig' %}
+{% block title %}Tableau de bord · Douceur{% endblock %}
+{% block body %}
+<section class="card dashboard-page">
+    <p class="eyebrow">Pilotage de l'activité</p>
+    <h1>Tableau de bord</h1>
+    <p class="muted">{{ scopeLabel }} · Période du {{ start|date('d/m/Y') }} au {{ end|date('d/m/Y') }}</p>
+
+    <form method="get" action="{{ base_url }}dashboard" class="dashboard-filters">
+        <label for="period">Période</label>
+        <select name="period" id="period" onchange="this.form.submit()">
+            <option value="today" {% if period == 'today' %}selected{% endif %}>Aujourd'hui</option>
+            <option value="7d" {% if period == '7d' %}selected{% endif %}>7 derniers jours</option>
+            <option value="30d" {% if period == '30d' %}selected{% endif %}>30 derniers jours</option>
+            <option value="90d" {% if period == '90d' %}selected{% endif %}>90 derniers jours</option>
+            <option value="custom" {% if period == 'custom' %}selected{% endif %}>Période personnalisée</option>
+        </select>
+        {% if period == 'custom' %}
+            <label for="start">Du</label><input type="date" id="start" name="start" value="{{ start }}">
+            <label for="end">Au</label><input type="date" id="end" name="end" value="{{ end }}">
+            <button type="submit">Appliquer</button>
+        {% endif %}
+    </form>
+
+    <div class="dashboard-kpis">
+        <article class="kpi">
+            <span>Commandes du jour</span>
+            <strong>{{ todayOrders }}</strong>
+            <small>Créées aujourd'hui</small>
+        </article>
+        <article class="kpi">
+            <span>Chiffre d'affaires</span>
+            <strong>{{ metrics.revenue|number_format(0, ',', ' ') }} Ar</strong>
+            <small>Hors commandes annulées · période choisie</small>
+        </article>
+        <article class="kpi">
+            <span>Commandes en attente</span>
+            <strong>{{ metrics.pending_count }}</strong>
+            <small>Sur la période choisie</small>
+        </article>
+        <article class="kpi">
+            <span>Nombre de commandes</span>
+            <strong>{{ metrics.order_count }}</strong>
+            <small>Tous statuts · période choisie</small>
+        </article>
+    </div>
+
+    <section class="dashboard-chart">
+        <div class="chart-heading"><div><p class="eyebrow">Évolution</p><h2>Chiffre d'affaires par jour</h2></div><span class="muted">En ariary (Ar)</span></div>
+        {% if evolution is empty %}
+            <p class="muted">Aucune commande sur cette période.</p>
+        {% else %}
+            <div class="svg-chart-scroll">
+                <svg class="dashboard-svg" viewBox="0 0 {{ evolution|length * 42 }} 190" role="img" aria-label="Histogramme du chiffre d'affaires quotidien">
+                    {% for point in evolution %}
+                    <g transform="translate({{ loop.index0 * 42 }},0)">
+                        <title>{{ point.day }} : {{ point.revenue|number_format(0, ',', ' ') }} Ar · {{ point.order_count }} commande(s)</title>
+                        <rect x="7" y="{{ 148 - (point.bar_height * 1.25) }}" width="28" height="{{ point.bar_height * 1.25 }}" rx="5" fill="#a97859"></rect>
+                        <text x="21" y="166" text-anchor="middle">{{ point.label }}</text>
+                    </g>
+                    {% endfor %}
+                </svg>
+            </div>
+        {% endif %}
+    </section>
+    <p class="dashboard-note">Le chiffre d'affaires additionne le montant enregistré de toutes les commandes non annulées. Les montants proviennent de <code>orders.total_amount</code>, comme dans la liste des commandes.</p>
+    <p><a class="button" href="{{ base_url }}orders">Voir les commandes</a></p>
+</section>
+<style nonce="{{ csp_nonce }}">
+.dashboard-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0}.dashboard-filters select,.dashboard-filters input{padding:10px 12px;border:1px solid #ddd6cf;border-radius:9px;background:#fff}.dashboard-filters button{border:0;border-radius:9px;padding:10px 16px;background:#684b3e;color:#fff;cursor:pointer}.dashboard-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}.kpi{padding:20px;border:1px solid #eee5dd;border-radius:14px;background:#fffaf6;display:flex;flex-direction:column;gap:8px}.kpi span{font-size:.9rem;color:#75665d}.kpi strong{font-size:1.8rem;color:#392b25}.kpi small{font-size:.78rem;color:#8a7c73}.dashboard-chart{margin-top:30px;padding:22px;border:1px solid #eee5dd;border-radius:14px}.chart-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.chart-heading h2{margin:4px 0 18px}.svg-chart-scroll{overflow-x:auto;padding:12px 0}.dashboard-svg{display:block;min-width:100%;height:210px}.dashboard-svg text{font-size:10px;fill:#76675e}.dashboard-note{font-size:.85rem;color:#76675e;margin:18px 0}@media(max-width:800px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.dashboard-kpis{grid-template-columns:1fr}.kpi strong{font-size:1.5rem}}
+</style>
+{% endblock %}

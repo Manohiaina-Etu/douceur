@@ -445,6 +445,8 @@
                             {% if auth_user.role in ['manager', 'admin'] %}
                                 <a href="{{ base_url }}products/new">Nouveau produit</a>
                                 <a href="{{ base_url }}categories/new">Nouvelle catégorie</a>
+                                <a href="{{ base_url }}dashboard">Tableau de bord</a>
+                                <a href="{{ base_url }}orders">Commandes</a>
                             {% endif %}
                         </div>
                     </details>

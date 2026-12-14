@@ -17,6 +17,7 @@ use App\Controller\CategoryController;
 use App\Controller\ProductController;
 use App\Controller\OrderController;
 use App\Controller\ProfileController;
+use App\Controller\DashboardController;
 use App\Middleware\AuthenticatedMiddleware;
 use App\Middleware\ManagerRoleMiddleware;
 use App\Middleware\AdminRoleMiddleware;
@@ -41,7 +42,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/logout', [AuthController::class, 'logout'])
             ->addMiddleware(AuthenticatedMiddleware::class);
 
-        $router->get('/dashboard', [AccessController::class, 'dashboard'])
+        $router->get('/dashboard', [DashboardController::class, 'index'])
             ->addMiddleware(AuthenticatedMiddleware::class);
         $router->get('/profile', [ProfileController::class, 'show'])
             ->addMiddleware(AuthenticatedMiddleware::class);
