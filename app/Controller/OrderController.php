@@ -27,11 +27,17 @@ class OrderController
         $user = $this->currentUser();
         $manager = $this->isManager($user);
         $query = $this->app->request()->query->getData();
+        $overdueOnly = isset($query['overdue']) && $query['overdue'] === '1';
         $messages = ['created' => 'La commande a été créée.', 'updated' => 'La commande a été mise à jour.', 'status' => 'Le statut a été modifié.'];
         $key = $query['success'] ?? '';
         $this->app->render('orders/index', [
-            'orders' => $this->orders->allForUser((int) $user['id'], $manager),
+            'orders' => $this->orders->allForUser(
+                (int) $user['id'],
+                $manager,
+                $overdueOnly ? (new \DateTimeImmutable('now'))->format('Y-m-d H:i:s') : null
+            ),
             'role' => $user['role'],
+            'overdueOnly' => $overdueOnly,
             'success' => is_string($key) ? ($messages[$key] ?? null) : null,
         ]);
     }

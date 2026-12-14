@@ -14,9 +14,12 @@
     {% if success %}
     <div class="alert alert-success">{{ success }}</div>
     {% endif %}
+    {% if overdueOnly %}
+    <p role="status">Affichage des commandes non terminées dont l’heure de retrait est dépassée. <a href="{{ base_url }}orders">Voir toutes les commandes</a></p>
+    {% endif %}
     <p><a class="button" href="{{ base_url }}orders/new">＋ Nouvelle commande</a></p>
     {% if orders is empty %}
-    <p class="muted">Aucune commande pour le moment.</p>
+    <p class="muted">{% if overdueOnly %}Aucune commande en retard.{% else %}Aucune commande pour le moment.{% endif %}</p>
     {% else %}
     <div class="table-scroll">
         <table>

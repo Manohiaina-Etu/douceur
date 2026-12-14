@@ -7,7 +7,7 @@
     @media (min-width: 900px) {
         #product-filters {
             display: grid;
-            grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) auto auto;
+            grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1.1fr)) auto auto;
             align-items: end;
             gap: 12px;
         }
@@ -77,6 +77,13 @@
                 <option value="">Tous les produits</option>
                 <option value="1" {% if availability == '1' %}selected{% endif %}>Disponible</option>
                 <option value="0" {% if availability == '0' %}selected{% endif %}>Indisponible</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="product-stock">Stock</label>
+            <select id="product-stock" name="stock">
+                <option value="">Tous les stocks</option>
+                <option value="low" {% if stockFilter == 'low' %}selected{% endif %}>Stock bas (5 ou moins)</option>
             </select>
         </div>
         <input type="hidden" name="sort" value="{{ sort }}">
@@ -232,6 +239,7 @@
 
         document.getElementById('product-category').addEventListener('change', refreshResults);
         document.getElementById('product-availability').addEventListener('change', refreshResults);
+        document.getElementById('product-stock').addEventListener('change', refreshResults);
     }());
 </script>
 {% endblock %}

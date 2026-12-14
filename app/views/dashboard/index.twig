@@ -45,6 +45,36 @@
         </article>
     </div>
 
+    <section class="dashboard-alerts" aria-labelledby="dashboard-alerts-heading">
+        <h2 id="dashboard-alerts-heading">Alertes à traiter</h2>
+        {% if lowStockCount > 0 or overdueOrderCount > 0 %}
+            <ul class="dashboard-alert-list">
+                {% if lowStockCount > 0 %}
+                    <li class="dashboard-alert">
+                        <span class="dashboard-alert-icon" aria-hidden="true">!</span>
+                        <div>
+                            <strong>Stock bas</strong>
+                            <p>{{ lowStockCount }} produit(s) ont un stock de 5 unités ou moins.</p>
+                            <a href="{{ base_url }}products?stock=low">Voir les produits concernés</a>
+                        </div>
+                    </li>
+                {% endif %}
+                {% if overdueOrderCount > 0 %}
+                    <li class="dashboard-alert">
+                        <span class="dashboard-alert-icon" aria-hidden="true">⌛</span>
+                        <div>
+                            <strong>Commandes en retard</strong>
+                            <p>{{ overdueOrderCount }} commande(s) non terminée(s) ont dépassé leur heure de retrait.</p>
+                            <a href="{{ base_url }}orders?overdue=1">Voir les commandes en retard</a>
+                        </div>
+                    </li>
+                {% endif %}
+            </ul>
+        {% else %}
+            <p class="dashboard-alert-clear" role="status"><span aria-hidden="true">✓</span> Aucune alerte à traiter.</p>
+        {% endif %}
+    </section>
+
     <section class="dashboard-chart">
         <div class="chart-heading"><div><p class="eyebrow">Évolution</p><h2>Chiffre d'affaires par jour</h2></div><span class="muted">En ariary (Ar)</span></div>
         {% if evolution is empty %}
@@ -67,6 +97,6 @@
     <p><a class="button" href="{{ base_url }}orders">Voir les commandes</a></p>
 </section>
 <style nonce="{{ csp_nonce }}">
-.dashboard-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0}.dashboard-filters select,.dashboard-filters input{padding:10px 12px;border:1px solid #ddd6cf;border-radius:9px;background:#fff}.dashboard-filters button{border:0;border-radius:9px;padding:10px 16px;background:#684b3e;color:#fff;cursor:pointer}.dashboard-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}.kpi{padding:20px;border:1px solid #eee5dd;border-radius:14px;background:#fffaf6;display:flex;flex-direction:column;gap:8px}.kpi span{font-size:.9rem;color:#75665d}.kpi strong{font-size:1.8rem;color:#392b25}.kpi small{font-size:.78rem;color:#8a7c73}.dashboard-chart{margin-top:30px;padding:22px;border:1px solid #eee5dd;border-radius:14px}.chart-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.chart-heading h2{margin:4px 0 18px}.svg-chart-scroll{overflow-x:auto;padding:12px 0}.dashboard-svg{display:block;min-width:100%;height:210px}.dashboard-svg text{font-size:10px;fill:#76675e}.dashboard-note{font-size:.85rem;color:#76675e;margin:18px 0}@media(max-width:800px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.dashboard-kpis{grid-template-columns:1fr}.kpi strong{font-size:1.5rem}}
+.dashboard-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0}.dashboard-filters select,.dashboard-filters input{padding:10px 12px;border:1px solid #ddd6cf;border-radius:9px;background:#fff}.dashboard-filters button{border:0;border-radius:9px;padding:10px 16px;background:#684b3e;color:#fff;cursor:pointer}.dashboard-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}.kpi{padding:20px;border:1px solid #eee5dd;border-radius:14px;background:#fffaf6;display:flex;flex-direction:column;gap:8px}.kpi span{font-size:.9rem;color:#75665d}.kpi strong{font-size:1.8rem;color:#392b25}.kpi small{font-size:.78rem;color:#8a7c73}.dashboard-alerts{margin:24px 0;padding:22px;border:1px solid #eee5dd;border-radius:14px}.dashboard-alerts h2{margin-top:0}.dashboard-alert-list{display:grid;gap:12px;list-style:none;padding:0}.dashboard-alert{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid #e8c9a8;border-radius:10px;background:#fffaf3}.dashboard-alert-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;border:2px solid currentColor;border-radius:50%;font-weight:700}.dashboard-alert p{margin:6px 0}.dashboard-alert-clear{margin:0}.dashboard-chart{margin-top:30px;padding:22px;border:1px solid #eee5dd;border-radius:14px}.chart-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.chart-heading h2{margin:4px 0 18px}.svg-chart-scroll{overflow-x:auto;padding:12px 0}.dashboard-svg{display:block;min-width:100%;height:210px}.dashboard-svg text{font-size:10px;fill:#76675e}.dashboard-note{font-size:.85rem;color:#76675e;margin:18px 0}@media(max-width:800px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.dashboard-kpis{grid-template-columns:1fr}.kpi strong{font-size:1.5rem}}
 </style>
 {% endblock %}

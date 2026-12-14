@@ -21,6 +21,8 @@ use flight\database\SimplePdo;
  */
 class Product extends ActiveRecord
 {
+    public const LOW_STOCK_THRESHOLD = 5;
+
     /** @var SimplePdo */
     private $db;
 
@@ -38,7 +40,8 @@ class Product extends ActiveRecord
         ?int $categoryId = null,
         ?int $availability = null,
         string $sort = 'name',
-        string $direction = 'asc'
+        string $direction = 'asc',
+        bool $lowStockOnly = false
     ): array
     {
         $sortColumns = [
@@ -71,6 +74,11 @@ class Product extends ActiveRecord
         if ($availability !== null) {
             $sql .= ' AND p.is_available = ?';
             $params[] = $availability;
+        }
+
+        if ($lowStockOnly) {
+            $sql .= ' AND p.stock_qty <= ?';
+            $params[] = self::LOW_STOCK_THRESHOLD;
         }
 
         $rows = $this->db->fetchAll(

@@ -172,6 +172,45 @@ class CatalogModelTest extends TestCase
         self::assertSame(['Tarte', 'Pain au chocolat', 'Croissant'], array_column($invalidSortResults, 'name'));
     }
 
+    public function testLowStockFilterUsesSharedThresholdAndOnlyListsActiveProducts(): void
+    {
+        $category = $this->categories->createCategory([
+            'name' => 'Stocks faibles',
+            'description' => null,
+        ]);
+        $categoryId = (int) $category['id'];
+        $this->products->createProduct([
+            'category_id' => $categoryId,
+            'name' => 'Croissant',
+            'unit_price' => 2500.0,
+            'stock_qty' => Product::LOW_STOCK_THRESHOLD,
+            'is_available' => 0,
+        ]);
+        $this->products->createProduct([
+            'category_id' => $categoryId,
+            'name' => 'Éclair',
+            'unit_price' => 4500.0,
+            'stock_qty' => 0,
+            'is_available' => 1,
+        ]);
+        $this->products->createProduct([
+            'category_id' => $categoryId,
+            'name' => 'Tarte',
+            'unit_price' => 5500.0,
+            'stock_qty' => Product::LOW_STOCK_THRESHOLD + 1,
+            'is_available' => 1,
+        ]);
+
+        $this->db->runQuery(
+            'INSERT INTO products (category_id,name,unit_price,stock_qty,is_available,deleted_at)
+             VALUES (?,?,?,?,?,?)',
+            [$categoryId, 'Produit archivé', 1000, 1, 1, '2026-12-14 00:00:00']
+        );
+
+        $lowStock = $this->products->allActiveWithCategories(null, null, null, 'name', 'asc', true);
+        self::assertSame(['Croissant', 'Éclair'], array_column($lowStock, 'name'));
+    }
+
     public function testProductAndCategoryDeletionPreservesLinkedRows(): void
     {
         $category = $this->categories->createCategory([

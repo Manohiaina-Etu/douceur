@@ -19,15 +19,23 @@ class Order
     }
 
     /** @return array<int,array<string,mixed>> */
-    public function allForUser(int $userId, bool $manager): array
+    public function allForUser(int $userId, bool $manager, ?string $pickupBefore = null): array
     {
         $sql = 'SELECT o.*, c.full_name AS customer_name, u.full_name AS author_name
                 FROM orders o INNER JOIN customers c ON c.id = o.customer_id
                 INNER JOIN users u ON u.id = o.user_id';
         $params = [];
+        $conditions = [];
         if (!$manager) {
-            $sql .= ' WHERE o.user_id = ?';
+            $conditions[] = 'o.user_id = ?';
             $params[] = $userId;
+        }
+        if ($pickupBefore !== null) {
+            $conditions[] = "o.pickup_date < ? AND o.status NOT IN ('livree', 'annulee', 'draft')";
+            $params[] = $pickupBefore;
+        }
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
         $sql .= ' ORDER BY o.created_at DESC, o.id DESC';
         return $this->normalizeRows($this->db->fetchAll($sql, $params));
