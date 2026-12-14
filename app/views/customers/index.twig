@@ -13,7 +13,7 @@
             {% if role in ['manager', 'admin'] %}
                 <a class="button button-secondary" href="{{ base_url }}customers/trash">Corbeille</a>
             {% endif %}
-            <a class="button" href="{{ base_url }}customers/new"><span aria-hidden="true">＋</span> Nouveau client</a>
+            <a class="button" href="{{ base_url }}customers/new?page={{ page }}"><span aria-hidden="true">＋</span> Nouveau client</a>
         </div>
     </div>
 
@@ -43,14 +43,14 @@
                 <tbody>
                     {% for customer in customers %}
                         <tr>
-                            <td data-label="Client"><a href="{{ base_url }}customers/{{ customer.id }}">{{ customer.full_name }}</a></td>
+                            <td data-label="Client">                            <a href="{{ base_url }}customers/{{ customer.id }}?page={{ page }}">{{ customer.full_name }}</a></td>
                             <td data-label="Téléphone">{{ customer.phone ?: '—' }}</td>
                             <td data-label="E-mail">{{ customer.email ?: '—' }}</td>
                             <td data-label="Actions">
-                                <a href="{{ base_url }}customers/{{ customer.id }}/edit">Modifier</a>
+                                <a href="{{ base_url }}customers/{{ customer.id }}/edit?page={{ page }}">Modifier</a>
                                 {% if role in ['manager', 'admin'] %}
                                     <span class="action-separator" aria-hidden="true">·</span>
-                                    <a class="danger-link" href="{{ base_url }}customers/{{ customer.id }}/delete">Supprimer</a>
+                                    <a class="danger-link" href="{{ base_url }}customers/{{ customer.id }}/delete?page={{ page }}">Supprimer</a>
                                 {% endif %}
                             </td>
                         </tr>

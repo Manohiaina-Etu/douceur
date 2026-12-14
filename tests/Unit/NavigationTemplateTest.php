@@ -51,6 +51,26 @@ class NavigationTemplateTest extends TestCase
 
         $this->assertStringContainsString("form.dataset.submitting = 'true'", $html);
         $this->assertStringContainsString('button.disabled = true', $html);
+        $this->assertStringContainsString('Traitement en cours…', $html);
+        $this->assertStringContainsString("button.setAttribute('aria-busy', 'true')", $html);
+    }
+
+    public function testBreadcrumbsLinkParentsAndMarkCurrentPage(): void
+    {
+        $loader = new FilesystemLoader(dirname(__DIR__, 2) . '/app/views');
+        $twig = new Environment($loader);
+        $twig->addGlobal('base_url', 'http://localhost/');
+
+        $html = $twig->render('_breadcrumbs.twig', [
+            'breadcrumbs' => [
+                ['label' => 'Produits', 'path' => 'products?search=tarte'],
+                ['label' => 'Tarte du jour'],
+            ],
+        ]);
+
+        $this->assertStringContainsString('aria-label="Fil d’Ariane"', $html);
+        $this->assertStringContainsString('href="http://localhost/products?search=tarte"', $html);
+        $this->assertStringContainsString('<span aria-current="page">Tarte du jour</span>', $html);
     }
 
     public function testRegistrationShowsFieldErrorAndKeepsNonSensitiveValues(): void

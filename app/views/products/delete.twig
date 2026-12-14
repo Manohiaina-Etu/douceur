@@ -4,14 +4,21 @@
 
 {% block body %}
 <section class="card">
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Produits', path: 'products?' ~ returnListQuery },
+        { label: 'Archivage' }
+    ] } only %}
     <p class="eyebrow">Suppression logique</p>
     <h1>Archiver ce produit ?</h1>
     <p>Le produit <strong>{{ product.name }}</strong> sera masqué du catalogue actif et pourra être restauré par un gestionnaire.</p>
     <p class="muted">Son historique de commandes sera conservé. Un produit lié à une commande ne pourra pas être supprimé définitivement.</p>
     <form method="post" action="{{ base_url }}products/{{ product.id }}/delete">
         <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        {% for key, value in returnContext %}
+            <input type="hidden" name="{{ key }}" value="{{ value }}">
+        {% endfor %}
         <button class="button-danger" type="submit">Archiver le produit</button>
-        <a class="button button-secondary" href="{{ base_url }}products/{{ product.id }}">Annuler</a>
+        <a class="button button-secondary" href="{{ base_url }}products/{{ product.id }}?{{ returnQuery }}">Annuler</a>
     </form>
 </section>
 {% endblock %}

@@ -4,7 +4,10 @@
 
 {% block body %}
 <section class="card">
-    <p class="muted"><a href="{{ base_url }}customers">← Retour aux clients</a></p>
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Clients', path: 'customers?page=' ~ returnPage },
+        { label: customer.full_name }
+    ] } only %}
     <p class="eyebrow">Fiche client</p>
     <h1>{{ customer.full_name }}</h1>
     <p class="muted">Coordonnées et informations enregistrées dans votre carnet.</p>
@@ -19,9 +22,9 @@
         <dd>{{ customer.created_at }}</dd>
     </dl>
     <div class="access-actions">
-        <a class="button" href="{{ base_url }}customers/{{ customer.id }}/edit">Modifier la fiche</a>
+        <a class="button" href="{{ base_url }}customers/{{ customer.id }}/edit?page={{ returnPage }}">Modifier la fiche</a>
         {% if role in ['manager', 'admin'] %}
-            <a class="button button-secondary" href="{{ base_url }}customers/{{ customer.id }}/delete">Supprimer</a>
+            <a class="button button-secondary" href="{{ base_url }}customers/{{ customer.id }}/delete?page={{ returnPage }}">Supprimer</a>
         {% endif %}
     </div>
 </section>

@@ -108,7 +108,7 @@ class ProfileController
             return;
         }
         if ($result === 'not_found') {
-            $this->app->halt(404, 'Compte introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
@@ -182,7 +182,7 @@ class ProfileController
             return;
         }
         if ($result === 'not_found') {
-            $this->app->halt(404, 'Compte introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
@@ -241,5 +241,11 @@ class ProfileController
         }
 
         return $trim ? trim($value) : $value;
+    }
+
+    private function renderNotFound(): void
+    {
+        $this->app->response()->status(404);
+        $this->app->render('errors/404');
     }
 }

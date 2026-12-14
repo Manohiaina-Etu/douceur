@@ -115,7 +115,7 @@ class CategoryController
     {
         $category = $this->categories->findById((int) $id);
         if ($category === null) {
-            $this->app->halt(404, 'Catégorie introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
@@ -174,7 +174,7 @@ class CategoryController
         }
 
         if ($this->categories->updateById($categoryId, $this->modelValues($values)) === null) {
-            $this->app->halt(404, 'Catégorie introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
@@ -188,7 +188,7 @@ class CategoryController
     {
         $category = $this->categories->findById((int) $id);
         if ($category === null) {
-            $this->app->halt(404, 'Catégorie introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
@@ -212,7 +212,7 @@ class CategoryController
 
         $result = $this->categories->softDeleteActiveById((int) $id);
         if ($result === 'not_found') {
-            $this->app->halt(404, 'Catégorie introuvable.', false);
+            $this->renderNotFound();
             return;
         }
         if ($result === 'has_active_products') {
@@ -234,7 +234,7 @@ class CategoryController
             return;
         }
         if (!$this->categories->restoreDeletedById((int) $id)) {
-            $this->app->halt(404, 'Catégorie archivée introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
@@ -248,7 +248,7 @@ class CategoryController
     {
         $category = $this->categories->findDeletedById((int) $id);
         if ($category === null) {
-            $this->app->halt(404, 'Catégorie archivée introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
@@ -269,13 +269,13 @@ class CategoryController
 
         $result = $this->categories->permanentlyDeleteDeletedById($categoryId);
         if ($result === 'not_found') {
-            $this->app->halt(404, 'Catégorie archivée introuvable.', false);
+            $this->renderNotFound();
             return;
         }
         if ($result === 'has_products') {
             $category = $this->categories->findDeletedById($categoryId);
             if ($category === null) {
-                $this->app->halt(404, 'Catégorie archivée introuvable.', false);
+                $this->renderNotFound();
                 return;
             }
             $this->app->response()->status(422);
@@ -378,5 +378,11 @@ class CategoryController
         return is_array($user) && isset($user['role']) && is_string($user['role'])
             ? $user['role']
             : '';
+    }
+
+    private function renderNotFound(): void
+    {
+        $this->app->response()->status(404);
+        $this->app->render('errors/404');
     }
 }

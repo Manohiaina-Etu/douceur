@@ -4,6 +4,10 @@
 
 {% block body %}
 <section class="card">
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Catégories', path: 'categories' },
+        { label: 'Archivage' }
+    ] } only %}
     <p class="eyebrow">Suppression logique</p>
     <h1>Archiver cette catégorie ?</h1>
     <p>La catégorie <strong>{{ category.name }}</strong> sera masquée des listes de catégories actives et pourra être restaurée par un administrateur.</p>

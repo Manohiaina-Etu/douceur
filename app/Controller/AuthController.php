@@ -83,20 +83,23 @@ class AuthController
             return;
         }
 
-        $this->app->render('auth/login', [
-            'csrfToken' => $this->csrf->rotate(),
-            'error' => null,
-            'success' => 'Votre compte a été créé. Vous pouvez vous connecter.',
-            'email' => $values['email'],
-        ]);
+        $this->csrf->rotate();
+        $this->app->redirect('/login?success=registered');
     }
 
     public function showLogin(): void
     {
+        $query = $this->app->request()->query->getData();
+        $successMessages = [
+            'registered' => 'Votre compte a été créé. Vous pouvez vous connecter.',
+            'logout' => 'Vous êtes déconnecté.',
+        ];
+        $successKey = $this->field($query, 'success');
+
         $this->app->render('auth/login', [
             'csrfToken' => $this->csrf->get(),
             'error' => null,
-            'success' => null,
+            'success' => $successMessages[$successKey] ?? null,
             'email' => '',
             'emailError' => null,
         ]);
@@ -146,7 +149,7 @@ class AuthController
 
         $this->auth->logout();
         $this->csrf->rotate();
-        $this->app->redirect('/login');
+        $this->app->redirect('/login?success=logout');
     }
 
     /**

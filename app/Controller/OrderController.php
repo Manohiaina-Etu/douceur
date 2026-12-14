@@ -57,7 +57,7 @@ class OrderController
         }
         $user = $this->currentUser();
         $id = $this->orders->create((int) $values['customer_id'], (int) $user['id'], $values['order_type'], $this->sqlDate($values['pickup_date']), $values['notes'] !== '' ? $values['notes'] : null, $this->modelLines($values['lines']));
-        $this->app->redirect('/orders/' . $id);
+        $this->app->redirect('/orders/' . $id . '?success=created');
     }
 
     /** @param string|int $id */
@@ -66,10 +66,23 @@ class OrderController
         $user = $this->currentUser();
         $order = $this->orders->findForUser((int) $id, (int) $user['id'], $this->isManager($user));
         if ($order === null) {
-            $this->app->halt(404, 'Commande introuvable.', false);
+            $this->renderNotFound();
             return;
         }
-        $this->app->render('orders/show', ['order' => $order, 'role' => $user['role'], 'csrfToken' => $this->csrf->get(), 'canEdit' => $order['status'] === 'draft']);
+        $query = $this->app->request()->query->getData();
+        $messages = [
+            'created' => 'La commande a été créée.',
+            'updated' => 'La commande a été mise à jour.',
+            'status' => 'Le statut de la commande a été modifié.',
+        ];
+        $successKey = $this->stringField($query, 'success');
+        $this->app->render('orders/show', [
+            'order' => $order,
+            'role' => $user['role'],
+            'csrfToken' => $this->csrf->get(),
+            'canEdit' => $order['status'] === 'draft',
+            'success' => $messages[$successKey] ?? null,
+        ]);
     }
 
     /** @param string|int $id */
@@ -78,7 +91,7 @@ class OrderController
         $user = $this->currentUser();
         $order = $this->orders->findForUser((int) $id, (int) $user['id'], $this->isManager($user));
         if ($order === null) {
-            $this->app->halt(404, 'Commande introuvable.', false);
+            $this->renderNotFound();
             return;
         }
         if ($order['status'] !== 'draft') {
@@ -113,10 +126,10 @@ class OrderController
         $user = $this->currentUser();
         $updated = $this->orders->updateDraft((int) $id, (int) $user['id'], $this->isManager($user), (int) $values['customer_id'], $values['order_type'], $this->sqlDate($values['pickup_date']), $values['notes'] !== '' ? $values['notes'] : null, $this->modelLines($values['lines']));
         if (!$updated) {
-            $this->app->halt(404, 'Commande introuvable ou non modifiable.', false);
+            $this->renderNotFound();
             return;
         }
-        $this->app->redirect('/orders/' . (int) $id);
+        $this->app->redirect('/orders/' . (int) $id . '?success=updated');
     }
 
     /** @param string|int $id */
@@ -133,7 +146,7 @@ class OrderController
             $this->app->halt(403, 'Cette transition de statut n’est pas autorisée.', false);
             return;
         }
-        $this->app->redirect('/orders/' . (int) $id);
+        $this->app->redirect('/orders/' . (int) $id . '?success=status');
     }
 
     /**
@@ -227,4 +240,10 @@ class OrderController
     }
     /** @param array<string,mixed> $user */
     private function isManager(array $user): bool { return in_array($user['role'] ?? '', ['manager', 'admin'], true); }
+
+    private function renderNotFound(): void
+    {
+        $this->app->response()->status(404);
+        $this->app->render('errors/404');
+    }
 }
