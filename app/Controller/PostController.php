@@ -48,7 +48,8 @@ class PostController
         $post->find((int) $id);
 
         if (!$post->isHydrated()) {
-            $this->app->halt(404, 'Post not found');
+            $this->app->response()->status(404);
+            $this->app->render('errors/404');
             return;
         }
 

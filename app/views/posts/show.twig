@@ -4,7 +4,10 @@
 
 {% block body %}
 <div class="card">
-    <p class="muted"><a href="{{ base_url }}posts">← All posts</a></p>
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Posts', path: 'posts' },
+        { label: post.title }
+    ] } only %}
     <h1>{{ post.title }}</h1>
     <p>{{ post.content }}</p>
     {% if post.created_at %}

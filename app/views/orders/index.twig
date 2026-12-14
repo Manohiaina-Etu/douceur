@@ -12,11 +12,15 @@
         {% endif %}
     </p>
     {% if success %}
-    <div class="alert alert-success">{{ success }}</div>
+    <p class="alert alert-success" role="status">{{ success }}</p>
     {% endif %}
     <p><a class="button" href="{{ base_url }}orders/new">＋ Nouvelle commande</a></p>
     {% if orders is empty %}
-    <p class="muted">Aucune commande pour le moment.</p>
+    <div class="empty-state">
+        <h2>Aucune commande pour le moment</h2>
+        <p>Créez une commande pour commencer à suivre les retraits et leur préparation.</p>
+        <a class="button" href="{{ base_url }}orders/new">Créer une commande</a>
+    </div>
     {% else %}
     <div class="table-scroll">
         <table>

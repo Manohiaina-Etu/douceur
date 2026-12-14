@@ -4,13 +4,20 @@
 
 {% block body %}
 <section class="card">
-    <p class="muted"><a href="{{ base_url }}products">← Retour aux produits</a></p>
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Produits', path: 'products?' ~ returnListQuery },
+        { label: 'Corbeille' }
+    ] } only %}
     <p class="eyebrow">Éléments archivés</p>
     <h1>Corbeille des produits</h1>
     {% if success %}<p class="alert alert-success" role="status">{{ success }}</p>{% endif %}
 
     {% if products is empty %}
-        <div class="empty-state"><h2>La corbeille est vide</h2></div>
+        <div class="empty-state">
+            <h2>La corbeille est vide</h2>
+            <p>Les produits archivés apparaîtront ici. Vous pourrez les restaurer ou les supprimer définitivement.</p>
+            <a class="button button-secondary" href="{{ base_url }}products?{{ returnListQuery }}">Retour au catalogue</a>
+        </div>
     {% else %}
         <div class="table-scroll">
             <table>
@@ -26,10 +33,13 @@
                             <td data-label="Actions">
                                 <form class="inline-form" method="post" action="{{ base_url }}products/{{ product.id }}/restore">
                                     <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                    {% for key, value in returnContext %}
+                                        <input type="hidden" name="{{ key }}" value="{{ value }}">
+                                    {% endfor %}
                                     <button class="button-secondary" type="submit">Restaurer</button>
                                 </form>
                                 {% if role == 'admin' %}
-                                    <a class="danger-link" href="{{ base_url }}products/{{ product.id }}/purge">Supprimer définitivement</a>
+                                    <a class="danger-link" href="{{ base_url }}products/{{ product.id }}/purge?{{ returnQuery }}">Supprimer définitivement</a>
                                 {% endif %}
                             </td>
                         </tr>

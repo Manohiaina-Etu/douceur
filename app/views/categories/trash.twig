@@ -4,13 +4,20 @@
 
 {% block body %}
 <section class="card">
-    <p class="muted"><a href="{{ base_url }}categories">← Retour aux catégories</a></p>
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Catégories', path: 'categories' },
+        { label: 'Corbeille' }
+    ] } only %}
     <p class="eyebrow">Éléments archivés</p>
     <h1>Corbeille des catégories</h1>
     {% if success %}<p class="alert alert-success" role="status">{{ success }}</p>{% endif %}
 
     {% if categories is empty %}
-        <div class="empty-state"><h2>La corbeille est vide</h2></div>
+        <div class="empty-state">
+            <h2>La corbeille est vide</h2>
+            <p>Les catégories archivées apparaîtront ici. Vous pourrez les restaurer ou les supprimer définitivement.</p>
+            <a class="button button-secondary" href="{{ base_url }}categories">Retour aux catégories actives</a>
+        </div>
     {% else %}
         <div class="table-scroll">
             <table>

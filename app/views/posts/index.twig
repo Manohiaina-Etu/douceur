@@ -5,9 +5,11 @@
 {% block body %}
 <div class="card">
     <h1>Posts</h1>
-    <p class="muted">Loaded via ActiveRecord from SimplePdo (run <code>php runway migrate</code> if empty).</p>
     {% if posts is empty %}
-        <p>No posts yet.</p>
+        <div class="empty-state">
+            <h2>Aucun article pour le moment</h2>
+            <p>Les articles disponibles apparaîtront ici.</p>
+        </div>
     {% else %}
         <ul class="posts">
             {% for post in posts %}

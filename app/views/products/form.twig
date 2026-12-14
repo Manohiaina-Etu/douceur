@@ -4,7 +4,10 @@
 
 {% block body %}
 <section class="card">
-    <p class="muted"><a href="{{ base_url }}products">← Retour aux produits</a></p>
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Produits', path: 'products?' ~ returnListQuery },
+        { label: title }
+    ] } only %}
     <p class="eyebrow">Catalogue de la maison</p>
     <h1>{{ title }}</h1>
     <p class="muted">Les champs marqués d'un astérisque sont obligatoires.</p>
@@ -22,6 +25,9 @@
     {% else %}
         <form method="post" action="{{ base_url }}{{ action|trim('/') }}">
             <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+            {% for key, value in returnContext %}
+                <input type="hidden" name="{{ key }}" value="{{ value }}">
+            {% endfor %}
 
             <div class="field">
                 <label for="name">Nom du produit <span aria-hidden="true">*</span></label>
@@ -79,7 +85,7 @@
             </div>
 
             <button type="submit">Enregistrer</button>
-            <a class="button button-secondary" href="{{ base_url }}products">Annuler</a>
+            <a class="button button-secondary" href="{{ base_url }}products?{{ returnListQuery }}">Annuler</a>
         </form>
     {% endif %}
 </section>

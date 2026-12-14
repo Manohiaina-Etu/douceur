@@ -95,6 +95,13 @@ class ProductController
                 'direction' => $nextDirection,
             ], '', '&', PHP_QUERY_RFC3986);
         }
+        $returnContext = $this->returnContext([
+            'return_search' => $search,
+            'return_category' => $categoryId === null ? $category : (string) $categoryId,
+            'return_availability' => $availability === null ? $availabilityValue : (string) $availability,
+            'return_sort' => $sort,
+            'return_direction' => $direction,
+        ]);
 
         $messages = [
             'created' => 'Le produit a été créé.',
@@ -122,6 +129,9 @@ class ProductController
             'filterErrors' => $filterErrors,
             'role' => $this->currentRole(),
             'success' => is_string($successKey) ? ($messages[$successKey] ?? null) : null,
+            'returnContext' => $returnContext,
+            'returnQuery' => $this->returnQuery($returnContext),
+            'returnListQuery' => $this->returnListQuery($returnContext),
         ]);
     }
 
@@ -133,24 +143,31 @@ class ProductController
             'restored' => 'Le produit a été restauré.',
             'purged' => 'Le produit a été définitivement supprimé.',
         ];
+        $returnContext = $this->returnContext($query);
 
         $this->app->render('products/trash', [
             'products' => $this->products->findDeletedWithCategories(),
             'success' => is_string($successKey) ? ($messages[$successKey] ?? null) : null,
             'csrfToken' => $this->csrf->get(),
             'role' => $this->currentRole(),
+            'returnContext' => $returnContext,
+            'returnQuery' => $this->returnQuery($returnContext),
+            'returnListQuery' => $this->returnListQuery($returnContext),
         ]);
     }
 
     public function createForm(): void
     {
-        $this->renderForm('Créer un produit', '/products', $this->emptyValues(), [], null);
+        $query = $this->app->request()->query->getData();
+        $returnContext = $this->returnContext($query);
+        $this->renderForm('Créer un produit', '/products', $this->emptyValues(), [], null, $returnContext);
     }
 
     public function create(): void
     {
         $data = $this->app->request()->data->getData();
         $values = $this->formValues($data);
+        $returnContext = $this->returnContext($data);
         if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
             $this->app->response()->status(403);
             $this->renderForm(
@@ -158,7 +175,8 @@ class ProductController
                 '/products',
                 $values,
                 [],
-                'La session du formulaire a expiré. Réessayez.'
+                'La session du formulaire a expiré. Réessayez.',
+                $returnContext
             );
             return;
         }
@@ -166,12 +184,12 @@ class ProductController
         $errors = $this->validate($values);
         if ($errors !== []) {
             $this->app->response()->status(422);
-            $this->renderForm('Créer un produit', '/products', $values, $errors, null);
+            $this->renderForm('Créer un produit', '/products', $values, $errors, null, $returnContext);
             return;
         }
 
         $this->products->createProduct($this->modelValues($values));
-        $this->app->redirect('/products?success=created');
+        $this->app->redirect($this->productListUrl($returnContext, 'created'));
     }
 
     /**
@@ -181,13 +199,17 @@ class ProductController
     {
         $product = $this->products->findActiveById((int) $id);
         if ($product === null) {
-            $this->app->halt(404, 'Produit introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
+        $query = $this->app->request()->query->getData();
+        $returnContext = $this->returnContext($query);
         $this->app->render('products/show', [
             'product' => $product,
             'role' => $this->currentRole(),
+            'returnQuery' => $this->returnQuery($returnContext),
+            'returnListQuery' => $this->returnListQuery($returnContext),
         ]);
     }
 
@@ -198,13 +220,18 @@ class ProductController
     {
         $product = $this->products->findActiveById((int) $id);
         if ($product === null) {
-            $this->app->halt(404, 'Produit introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
+        $query = $this->app->request()->query->getData();
+        $returnContext = $this->returnContext($query);
         $this->app->render('products/delete', [
             'product' => $product,
             'csrfToken' => $this->csrf->get(),
+            'returnContext' => $returnContext,
+            'returnQuery' => $this->returnQuery($returnContext),
+            'returnListQuery' => $this->returnListQuery($returnContext),
         ]);
     }
 
@@ -214,16 +241,17 @@ class ProductController
     public function delete($id): void
     {
         $data = $this->app->request()->data->getData();
+        $returnContext = $this->returnContext($data);
         if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
             $this->app->halt(403, 'Requête refusée.', false);
             return;
         }
         if (!$this->products->softDeleteActiveById((int) $id)) {
-            $this->app->halt(404, 'Produit introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
-        $this->app->redirect('/products?success=deleted');
+        $this->app->redirect($this->productListUrl($returnContext, 'deleted'));
     }
 
     /**
@@ -232,6 +260,7 @@ class ProductController
     public function restore($id): void
     {
         $data = $this->app->request()->data->getData();
+        $returnContext = $this->returnContext($data);
         if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
             $this->app->halt(403, 'Requête refusée.', false);
             return;
@@ -239,7 +268,7 @@ class ProductController
 
         $result = $this->products->restoreDeletedById((int) $id);
         if ($result === 'not_found') {
-            $this->app->halt(404, 'Produit archivé introuvable.', false);
+            $this->renderNotFound();
             return;
         }
         if ($result === 'category_deleted') {
@@ -247,7 +276,7 @@ class ProductController
             return;
         }
 
-        $this->app->redirect('/products/trash?success=restored');
+        $this->app->redirect('/products/trash?' . $this->returnQuery($returnContext) . '&success=restored');
     }
 
     /**
@@ -257,11 +286,12 @@ class ProductController
     {
         $product = $this->products->findDeletedById((int) $id);
         if ($product === null) {
-            $this->app->halt(404, 'Produit archivé introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
-        $this->renderPurge($product, null);
+        $query = $this->app->request()->query->getData();
+        $this->renderPurge($product, null, $this->returnContext($query));
     }
 
     /**
@@ -271,6 +301,7 @@ class ProductController
     {
         $productId = (int) $id;
         $data = $this->app->request()->data->getData();
+        $returnContext = $this->returnContext($data);
         if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
             $this->app->halt(403, 'Requête refusée.', false);
             return;
@@ -278,24 +309,25 @@ class ProductController
 
         $result = $this->products->permanentlyDeleteDeletedById($productId);
         if ($result === 'not_found') {
-            $this->app->halt(404, 'Produit archivé introuvable.', false);
+            $this->renderNotFound();
             return;
         }
         if ($result === 'has_order_lines') {
             $product = $this->products->findDeletedById($productId);
             if ($product === null) {
-                $this->app->halt(404, 'Produit archivé introuvable.', false);
+                $this->renderNotFound();
                 return;
             }
             $this->app->response()->status(422);
             $this->renderPurge(
                 $product,
-                'Ce produit figure dans l’historique des commandes et ne peut pas être supprimé définitivement.'
+                'Ce produit figure dans l’historique des commandes et ne peut pas être supprimé définitivement.',
+                $returnContext
             );
             return;
         }
 
-        $this->app->redirect('/products/trash?success=purged');
+        $this->app->redirect('/products/trash?' . $this->returnQuery($returnContext) . '&success=purged');
     }
 
     /**
@@ -305,16 +337,19 @@ class ProductController
     {
         $product = $this->products->findActiveById((int) $id);
         if ($product === null) {
-            $this->app->halt(404, 'Produit introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
+        $query = $this->app->request()->query->getData();
+        $returnContext = $this->returnContext($query);
         $this->renderForm(
             'Modifier un produit',
             '/products/' . (int) $id . '/update',
             $this->formValues($product),
             [],
-            null
+            null,
+            $returnContext
         );
     }
 
@@ -326,6 +361,7 @@ class ProductController
         $productId = (int) $id;
         $data = $this->app->request()->data->getData();
         $values = $this->formValues($data);
+        $returnContext = $this->returnContext($data);
         if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
             $this->app->response()->status(403);
             $this->renderForm(
@@ -333,7 +369,8 @@ class ProductController
                 '/products/' . $productId . '/update',
                 $values,
                 [],
-                'La session du formulaire a expiré. Réessayez.'
+                'La session du formulaire a expiré. Réessayez.',
+                $returnContext
             );
             return;
         }
@@ -346,29 +383,32 @@ class ProductController
                 '/products/' . $productId . '/update',
                 $values,
                 $errors,
-                null
+                null,
+                $returnContext
             );
             return;
         }
 
         if ($this->products->updateActiveById($productId, $this->modelValues($values)) === null) {
-            $this->app->halt(404, 'Produit introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
-        $this->app->redirect('/products?success=updated');
+        $this->app->redirect($this->productListUrl($returnContext, 'updated'));
     }
 
     /**
      * @param array<string,mixed> $values
      * @param array<string,string> $errors
+     * @param array{return_search:string,return_category:string,return_availability:string,return_sort:string,return_direction:string} $returnContext
      */
     private function renderForm(
         string $title,
         string $action,
         array $values,
         array $errors,
-        ?string $formError
+        ?string $formError,
+        array $returnContext
     ): void {
         $this->app->render('products/form', [
             'title' => $title,
@@ -378,18 +418,25 @@ class ProductController
             'formError' => $formError,
             'categories' => $this->categories->all(),
             'csrfToken' => $this->csrf->get(),
+            'returnContext' => $returnContext,
+            'returnQuery' => $this->returnQuery($returnContext),
+            'returnListQuery' => $this->returnListQuery($returnContext),
         ]);
     }
 
     /**
      * @param array<string,mixed> $product
+     * @param array{return_search:string,return_category:string,return_availability:string,return_sort:string,return_direction:string} $returnContext
      */
-    private function renderPurge(array $product, ?string $error): void
+    private function renderPurge(array $product, ?string $error, array $returnContext): void
     {
         $this->app->render('products/purge', [
             'product' => $product,
             'csrfToken' => $this->csrf->get(),
             'error' => $error,
+            'returnContext' => $returnContext,
+            'returnQuery' => $this->returnQuery($returnContext),
+            'returnListQuery' => $this->returnListQuery($returnContext),
         ]);
     }
 
@@ -438,6 +485,80 @@ class ProductController
     {
         $value = $query[$key] ?? '';
         return is_string($value) || is_numeric($value) ? trim((string) $value) : '';
+    }
+
+    /**
+     * @param array<string,mixed> $values
+     * @return array{return_search:string,return_category:string,return_availability:string,return_sort:string,return_direction:string}
+     */
+    private function returnContext(array $values): array
+    {
+        $search = substr($this->queryField($values, 'return_search'), 0, 120);
+        $category = $this->queryField($values, 'return_category');
+        $categoryId = filter_var($category, FILTER_VALIDATE_INT);
+        if (!is_int($categoryId) || $categoryId < 1) {
+            $category = '';
+        }
+
+        $availability = $this->queryField($values, 'return_availability');
+        if (!in_array($availability, ['', '0', '1'], true)) {
+            $availability = '';
+        }
+
+        $sortableColumns = ['name', 'category', 'unit_price', 'stock_qty', 'is_available'];
+        $sort = $this->queryField($values, 'return_sort');
+        if (!in_array($sort, $sortableColumns, true)) {
+            $sort = 'name';
+        }
+
+        $direction = strtolower($this->queryField($values, 'return_direction'));
+        if (!in_array($direction, ['asc', 'desc'], true)) {
+            $direction = 'asc';
+        }
+
+        return [
+            'return_search' => $search,
+            'return_category' => $category,
+            'return_availability' => $availability,
+            'return_sort' => $sort,
+            'return_direction' => $direction,
+        ];
+    }
+
+    /**
+     * @param array{return_search:string,return_category:string,return_availability:string,return_sort:string,return_direction:string} $context
+     */
+    private function returnQuery(array $context): string
+    {
+        return http_build_query($context, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * @param array{return_search:string,return_category:string,return_availability:string,return_sort:string,return_direction:string} $context
+     */
+    private function returnListQuery(array $context): string
+    {
+        return http_build_query([
+            'search' => $context['return_search'],
+            'category' => $context['return_category'],
+            'availability' => $context['return_availability'],
+            'sort' => $context['return_sort'],
+            'direction' => $context['return_direction'],
+        ], '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * @param array{return_search:string,return_category:string,return_availability:string,return_sort:string,return_direction:string} $context
+     */
+    private function productListUrl(array $context, string $success): string
+    {
+        return '/products?' . $this->returnListQuery($context) . '&success=' . rawurlencode($success);
+    }
+
+    private function renderNotFound(): void
+    {
+        $this->app->response()->status(404);
+        $this->app->render('errors/404');
     }
 
     /**

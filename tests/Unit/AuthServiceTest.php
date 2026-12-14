@@ -102,6 +102,51 @@ class AuthServiceTest extends TestCase
         self::assertTrue(password_verify('long-password-123', $data['password_hash']));
     }
 
+    public function testSuccessfulRegistrationRedirectsToGetAndRotatesCsrfToken(): void
+    {
+        $csrf = new CsrfToken($this->session);
+        $oldToken = $csrf->get();
+        $request = new Request([
+            'url' => '/register',
+            'base' => '',
+            'method' => 'POST',
+            'referrer' => '',
+            'ip' => '127.0.0.1',
+            'ajax' => false,
+            'scheme' => 'http',
+            'user_agent' => 'PHPUnit',
+            'type' => 'application/x-www-form-urlencoded',
+            'length' => 0,
+            'query' => new Collection([]),
+            'data' => new Collection([
+                'csrf_token' => $oldToken,
+                'full_name' => 'Mina Test',
+                'email' => 'mina@example.local',
+                'password' => 'long-password-123',
+                'password_confirmation' => 'long-password-123',
+            ]),
+            'cookies' => new Collection([]),
+            'files' => new Collection([]),
+            'secure' => false,
+            'accept' => 'text/html',
+            'proxy_ip' => '',
+            'host' => 'localhost',
+            'servername' => 'localhost',
+        ]);
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'redirect'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+        $app->expects(self::once())->method('redirect')->with('/login?success=registered');
+
+        $controller = new AuthController($app, $this->auth, $csrf);
+        $controller->register();
+
+        self::assertNotSame($oldToken, $csrf->get());
+        self::assertNotNull($this->db->fetchRow('SELECT id FROM users WHERE email = ?', ['mina@example.local']));
+    }
+
     public function testAuthenticationRegeneratesSessionAndLoadsActiveUser(): void
     {
         $this->auth->register('Mina Test', 'mina@example.local', 'long-password-123');

@@ -4,6 +4,11 @@
 
 {% block body %}
 <section class="card">
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Catégories', path: 'categories' },
+        { label: 'Corbeille', path: 'categories/trash' },
+        { label: 'Suppression définitive' }
+    ] } only %}
     <p class="eyebrow">Action irréversible — administrateur</p>
     <h1>Supprimer définitivement cette catégorie ?</h1>
     <p>Cette action effacera définitivement <strong>{{ category.name }}</strong> de la base de données.</p>

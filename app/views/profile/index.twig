@@ -4,7 +4,10 @@
 
 {% block body %}
 <section class="card">
-    <p class="muted"><a href="{{ base_url }}dashboard">← Retour au tableau de bord</a></p>
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Tableau de bord', path: 'dashboard' },
+        { label: 'Mon profil' }
+    ] } only %}
     <p class="eyebrow">Votre compte</p>
     <h1>Mon profil</h1>
     <p class="muted">Votre rôle actuel est <strong>{{ user.role }}</strong>. Il ne peut pas être modifié depuis cette page.</p>

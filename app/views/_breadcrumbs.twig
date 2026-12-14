@@ -1,0 +1,14 @@
+<nav class="breadcrumbs" aria-label="Fil d’Ariane">
+    <ol>
+        <li><a href="{{ base_url }}">Accueil</a></li>
+        {% for breadcrumb in breadcrumbs %}
+            <li>
+                {% if breadcrumb.path is defined %}
+                    <a href="{{ base_url }}{{ breadcrumb.path }}">{{ breadcrumb.label }}</a>
+                {% else %}
+                    <span aria-current="page">{{ breadcrumb.label }}</span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+</nav>

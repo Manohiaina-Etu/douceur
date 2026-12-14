@@ -2,8 +2,15 @@
 {% block title %}Commande #{{ order.id }} · Douceur{% endblock %}
 {% block body %}
 <section class="card">
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Commandes', path: 'orders' },
+        { label: 'Commande #' ~ order.id }
+    ] } only %}
     <p class="eyebrow">Détail de commande</p>
     <h1>Commande #{{ order.id }}</h1>
+    {% if success %}
+        <p class="alert alert-success" role="status">{{ success }}</p>
+    {% endif %}
     <p><span class="status">{{ order.status|replace({'_':' '})|title }}</span></p>
     <div class="details-grid">
         <div>
