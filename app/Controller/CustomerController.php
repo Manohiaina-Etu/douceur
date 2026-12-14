@@ -82,13 +82,16 @@ class CustomerController
 
     public function createForm(): void
     {
-        $this->renderForm('Créer un client', '/customers', $this->emptyValues(), [], null);
+        $query = $this->app->request()->query->getData();
+        $returnPage = $this->queryPage($query);
+        $this->renderForm('Créer un client', '/customers', $this->emptyValues(), [], null, $returnPage);
     }
 
     public function create(): void
     {
         $data = $this->app->request()->data->getData();
         $values = $this->formValues($data);
+        $returnPage = $this->postedPage($data);
         if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
             $this->app->response()->status(403);
             $this->renderForm(
@@ -96,7 +99,8 @@ class CustomerController
                 '/customers',
                 $values,
                 [],
-                'La session du formulaire a expiré. Réessayez.'
+                'La session du formulaire a expiré. Réessayez.',
+                $returnPage
             );
             return;
         }
@@ -104,12 +108,12 @@ class CustomerController
         $errors = $this->validate($values);
         if ($errors !== []) {
             $this->app->response()->status(422);
-            $this->renderForm('Créer un client', '/customers', $values, $errors, null);
+            $this->renderForm('Créer un client', '/customers', $values, $errors, null, $returnPage);
             return;
         }
 
         $this->customers->createCustomer($this->modelValues($values));
-        $this->app->redirect('/customers?success=created');
+        $this->app->redirect('/customers?page=' . $returnPage . '&success=created');
     }
 
     /**
@@ -119,12 +123,14 @@ class CustomerController
     {
         $customer = $this->customers->findActiveById((int) $id);
         if ($customer === null) {
-            $this->app->halt(404, 'Client introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
+        $query = $this->app->request()->query->getData();
         $this->app->render('customers/show', [
             'customer' => $customer,
+            'returnPage' => $this->queryPage($query),
             'role' => $this->currentRole(),
         ]);
     }
@@ -136,16 +142,19 @@ class CustomerController
     {
         $customer = $this->customers->findActiveById((int) $id);
         if ($customer === null) {
-            $this->app->halt(404, 'Client introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
+        $query = $this->app->request()->query->getData();
+        $returnPage = $this->queryPage($query);
         $this->renderForm(
             'Modifier un client',
             '/customers/' . (int) $id . '/update',
             $this->formValues($customer),
             [],
-            null
+            null,
+            $returnPage
         );
     }
 
@@ -156,6 +165,7 @@ class CustomerController
     {
         $data = $this->app->request()->data->getData();
         $values = $this->formValues($data);
+        $returnPage = $this->postedPage($data);
         if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
             $this->app->response()->status(403);
             $this->renderForm(
@@ -163,7 +173,8 @@ class CustomerController
                 '/customers/' . (int) $id . '/update',
                 $values,
                 [],
-                'La session du formulaire a expiré. Réessayez.'
+                'La session du formulaire a expiré. Réessayez.',
+                $returnPage
             );
             return;
         }
@@ -176,17 +187,18 @@ class CustomerController
                 '/customers/' . (int) $id . '/update',
                 $values,
                 $errors,
-                null
+                null,
+                $returnPage
             );
             return;
         }
 
         if ($this->customers->updateActiveById((int) $id, $this->modelValues($values)) === null) {
-            $this->app->halt(404, 'Client introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
-        $this->app->redirect('/customers?success=updated');
+        $this->app->redirect('/customers?page=' . $returnPage . '&success=updated');
     }
 
     /**
@@ -196,13 +208,15 @@ class CustomerController
     {
         $customer = $this->customers->findActiveById((int) $id);
         if ($customer === null) {
-            $this->app->halt(404, 'Client introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
+        $query = $this->app->request()->query->getData();
         $this->app->render('customers/delete', [
             'customer' => $customer,
             'csrfToken' => $this->csrf->get(),
+            'returnPage' => $this->queryPage($query),
         ]);
     }
 
@@ -212,17 +226,18 @@ class CustomerController
     public function delete($id): void
     {
         $data = $this->app->request()->data->getData();
+        $returnPage = $this->postedPage($data);
         if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
             $this->app->halt(403, 'Requête refusée.', false);
             return;
         }
 
         if (!$this->customers->softDeleteActiveById((int) $id)) {
-            $this->app->halt(404, 'Client introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
-        $this->app->redirect('/customers?success=deleted');
+        $this->app->redirect('/customers?page=' . $returnPage . '&success=deleted');
     }
 
     /**
@@ -231,17 +246,18 @@ class CustomerController
     public function restore($id): void
     {
         $data = $this->app->request()->data->getData();
+        $returnPage = $this->postedPage($data);
         if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
             $this->app->halt(403, 'Requête refusée.', false);
             return;
         }
 
         if (!$this->customers->restoreDeletedById((int) $id)) {
-            $this->app->halt(404, 'Client supprimé introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
-        $this->app->redirect('/customers/trash?success=restored');
+        $this->app->redirect('/customers/trash?page=' . $returnPage . '&success=restored');
     }
 
     /**
@@ -251,14 +267,16 @@ class CustomerController
     {
         $customer = $this->customers->findDeletedById((int) $id);
         if ($customer === null) {
-            $this->app->halt(404, 'Client supprimé introuvable.', false);
+            $this->renderNotFound();
             return;
         }
 
+        $query = $this->app->request()->query->getData();
         $this->app->render('customers/purge', [
             'customer' => $customer,
             'csrfToken' => $this->csrf->get(),
             'error' => null,
+            'returnPage' => $this->queryPage($query),
         ]);
     }
 
@@ -269,6 +287,7 @@ class CustomerController
     {
         $customerId = (int) $id;
         $data = $this->app->request()->data->getData();
+        $returnPage = $this->postedPage($data);
         if (!$this->csrf->isValid($this->stringField($data, 'csrf_token'))) {
             $this->app->halt(403, 'Requête refusée.', false);
             return;
@@ -276,13 +295,13 @@ class CustomerController
 
         $result = $this->customers->permanentlyDeleteDeletedById($customerId);
         if ($result === 'not_found') {
-            $this->app->halt(404, 'Client supprimé introuvable.', false);
+            $this->renderNotFound();
             return;
         }
         if ($result === 'in_use') {
             $customer = $this->customers->findDeletedById($customerId);
             if ($customer === null) {
-                $this->app->halt(404, 'Client supprimé introuvable.', false);
+                $this->renderNotFound();
                 return;
             }
             $this->app->response()->status(422);
@@ -290,11 +309,12 @@ class CustomerController
                 'customer' => $customer,
                 'csrfToken' => $this->csrf->get(),
                 'error' => 'Ce client est associé à une ou plusieurs commandes et ne peut pas être supprimé définitivement.',
+                'returnPage' => $returnPage,
             ]);
             return;
         }
 
-        $this->app->redirect('/customers/trash?success=purged');
+        $this->app->redirect('/customers/trash?page=' . $returnPage . '&success=purged');
     }
 
     /**
@@ -306,7 +326,8 @@ class CustomerController
         string $action,
         array $values,
         array $errors,
-        ?string $formError
+        ?string $formError,
+        int $returnPage
     ): void {
         $this->app->render('customers/form', [
             'title' => $title,
@@ -315,6 +336,7 @@ class CustomerController
             'errors' => $errors,
             'formError' => $formError,
             'csrfToken' => $this->csrf->get(),
+            'returnPage' => $returnPage,
         ]);
     }
 
@@ -413,8 +435,32 @@ class CustomerController
     private function requestedPage(): int
     {
         $query = $this->app->request()->query->getData();
+        return $this->queryPage($query);
+    }
+
+    /**
+     * @param array<string,mixed> $query
+     */
+    private function queryPage(array $query): int
+    {
         $requestedPage = filter_var($query['page'] ?? 1, FILTER_VALIDATE_INT);
 
         return is_int($requestedPage) && $requestedPage > 0 ? $requestedPage : 1;
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     */
+    private function postedPage(array $data): int
+    {
+        $requestedPage = filter_var($data['return_page'] ?? 1, FILTER_VALIDATE_INT);
+
+        return is_int($requestedPage) && $requestedPage > 0 ? $requestedPage : 1;
+    }
+
+    private function renderNotFound(): void
+    {
+        $this->app->response()->status(404);
+        $this->app->render('errors/404');
     }
 }

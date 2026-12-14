@@ -66,7 +66,7 @@ class DashboardAlertsTemplateTest extends TestCase
         self::assertStringContainsString('value="low" selected', $productsHtml);
         self::assertStringContainsString('dont l’heure de retrait est dépassée', $ordersHtml);
         self::assertStringContainsString('href="http://localhost/orders">Voir toutes les commandes</a>', $ordersHtml);
-        self::assertStringContainsString('Aucune commande en retard.', $ordersHtml);
+        self::assertStringContainsString('<h2>Aucune commande en retard</h2>', $ordersHtml);
     }
 
     private function twig(): Environment

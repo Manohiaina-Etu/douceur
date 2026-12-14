@@ -186,6 +186,10 @@
             text-transform: uppercase;
         }
         .muted { color: var(--muted); font-size: 14px; }
+        .breadcrumbs { margin-bottom: 18px; color: var(--muted); font-size: 13px; }
+        .breadcrumbs ol { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+        .breadcrumbs li + li::before { padding-right: 8px; color: #a3948d; content: "/"; }
+        .breadcrumbs [aria-current="page"] { color: var(--ink); font-weight: 700; }
         .site-footer { padding: 0 24px 28px; color: var(--muted); text-align: center; font-size: 13px; }
         .button, button {
             min-height: 46px;
@@ -512,6 +516,12 @@
             form.dataset.submitting = 'true';
             form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (button) {
                 button.disabled = true;
+                button.setAttribute('aria-busy', 'true');
+                if (button instanceof HTMLButtonElement) {
+                    button.textContent = 'Traitement en cours…';
+                } else {
+                    button.value = 'Traitement en cours…';
+                }
             });
         }, true);
     </script>

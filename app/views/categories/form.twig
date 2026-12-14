@@ -4,7 +4,10 @@
 
 {% block body %}
 <section class="card">
-    <p class="muted"><a href="{{ base_url }}categories">← Retour aux catégories</a></p>
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Catégories', path: 'categories' },
+        { label: title }
+    ] } only %}
     <p class="eyebrow">Organisation du catalogue</p>
     <h1>{{ title }}</h1>
     <p class="muted">Les champs marqués d'un astérisque sont obligatoires.</p>

@@ -4,6 +4,7 @@
 
 {% block body %}
 <section class="card auth-card">
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [{ label: 'Créer un compte' }] } only %}
     <p class="eyebrow">Bienvenue dans la maison</p>
     <h1>Créer un compte</h1>
     <p class="muted">Quelques instants suffisent pour créer votre espace Douceur.</p>

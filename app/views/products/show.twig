@@ -4,7 +4,10 @@
 
 {% block body %}
 <section class="card">
-    <p class="muted"><a href="{{ base_url }}products">← Retour aux produits</a></p>
+    {% include '_breadcrumbs.twig' with { breadcrumbs: [
+        { label: 'Produits', path: 'products?' ~ returnListQuery },
+        { label: product.name }
+    ] } only %}
     <p class="eyebrow">Fiche produit</p>
     <h1>{{ product.name }}</h1>
     <dl>
@@ -25,10 +28,10 @@
     </dl>
     <div class="access-actions">
         {% if role in ['manager', 'admin'] %}
-            <a class="button" href="{{ base_url }}products/{{ product.id }}/edit">Modifier le produit</a>
-            <a class="button button-danger" href="{{ base_url }}products/{{ product.id }}/delete">Archiver le produit</a>
+            <a class="button" href="{{ base_url }}products/{{ product.id }}/edit?{{ returnQuery }}">Modifier le produit</a>
+            <a class="button button-danger" href="{{ base_url }}products/{{ product.id }}/delete?{{ returnQuery }}">Archiver le produit</a>
         {% endif %}
-        <a class="button button-secondary" href="{{ base_url }}categories">Voir les catégories</a>
+        <a class="button button-secondary" href="{{ base_url }}products?{{ returnListQuery }}">Retour aux produits</a>
     </div>
 </section>
 {% endblock %}
