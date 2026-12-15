@@ -23,9 +23,17 @@ use App\Middleware\ManagerRoleMiddleware;
 use App\Middleware\AdminRoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
+use App\api\Reponse;
 use flight\net\Router;
 
-$app->map('notFound', function () use ($app): void {
+$apiResponse = new Reponse($app);
+$app->map('notFound', function () use ($app, $apiResponse): void {
+    $url = $app->request()->url;
+    if ($url === '/api' || strpos($url, '/api/') === 0) {
+        $apiResponse->erreur('Route introuvable', 404);
+        return;
+    }
+
     $app->response()->status(404);
     $app->render('errors/404');
 });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\api\v1;
 
+use App\api\Reponse;
 use App\Model\Order;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -16,27 +17,25 @@ class CommandeControllerV1
     /** @var Order */
     private $orders;
 
-    public function __construct(Engine $app, SimplePdo $db)
+    /** @var Reponse */
+    private $reponse;
+
+    public function __construct(Engine $app, SimplePdo $db, Reponse $reponse)
     {
         $this->app = $app;
         $this->orders = new Order($db);
+        $this->reponse = $reponse;
     }
 
     public function lister(): void
     {
         $user = $this->currentUser();
         if ($user === null) {
-            $this->app->json(['error' => 'Authentication required'], 401);
+            $this->reponse->erreur('Authentification requise', 401);
             return;
         }
 
-        $this->app->json(
-            $this->orders->allForUser($user['id'], $this->isManager($user)),
-            200,
-            true,
-            'utf-8',
-            JSON_PRETTY_PRINT
-        );
+        $this->reponse->ok($this->orders->allForUser($user['id'], $this->isManager($user)));
     }
 
     /** @param string|int $id */
@@ -44,17 +43,17 @@ class CommandeControllerV1
     {
         $user = $this->currentUser();
         if ($user === null) {
-            $this->app->json(['error' => 'Authentication required'], 401);
+            $this->reponse->erreur('Authentification requise', 401);
             return;
         }
 
         $order = $this->orders->findForUser((int) $id, $user['id'], $this->isManager($user));
         if ($order === null) {
-            $this->app->json(['error' => 'Order not found'], 404);
+            $this->reponse->erreur('Commande introuvable', 404);
             return;
         }
 
-        $this->app->json($order, 200, true, 'utf-8', JSON_PRETTY_PRINT);
+        $this->reponse->ok($order);
     }
 
     /**
