@@ -153,6 +153,8 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         });
+
+        require __DIR__ . '/../api/routes.php';
     }
 
     $router->get('/hello/@name', function(string $name) {
