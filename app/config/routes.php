@@ -39,6 +39,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/register', [AuthController::class, 'register']);
         $router->get('/login', [AuthController::class, 'showLogin']);
         $router->post('/login', [AuthController::class, 'login']);
+        $router->get('/forgot_password', [AuthController::class, 'showForgotPassword']);
+        $router->post('/forgot_password', [AuthController::class, 'requestPasswordReset']);
+        $router->get('/reset_password', [AuthController::class, 'showResetPassword']);
+        $router->post('/reset_password', [AuthController::class, 'resetPassword']);
         $router->post('/logout', [AuthController::class, 'logout'])
             ->addMiddleware(AuthenticatedMiddleware::class);
 
