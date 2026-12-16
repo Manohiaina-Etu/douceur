@@ -26,6 +26,7 @@ final class Config
         'APP_ENV' => 'app.env',
         'APP_DEBUG' => 'app.debug',
         'FLIGHT_BASE_URL' => 'app.base_url',
+        'APP_PUBLIC_URL' => 'app.public_url',
         'APP_TIMEZONE' => 'app.timezone',
         'DB_DRIVER' => 'database.driver',
         'DB_HOST' => 'database.host',
@@ -33,6 +34,13 @@ final class Config
         'DB_USERNAME' => 'database.user',
         'DB_PASSWORD' => 'database.password',
         'DB_SQLITE_PATH' => 'database.file_path',
+        'MAIL_HOST' => 'mail.host',
+        'MAIL_PORT' => 'mail.port',
+        'MAIL_USERNAME' => 'mail.username',
+        'MAIL_PASSWORD' => 'mail.password',
+        'MAIL_ENCRYPTION' => 'mail.encryption',
+        'MAIL_FROM_ADDRESS' => 'mail.from_address',
+        'MAIL_FROM_NAME' => 'mail.from_name',
     ];
 
     /**

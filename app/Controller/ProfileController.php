@@ -39,15 +39,24 @@ class ProfileController
             'password' => 'Votre mot de passe a été changé.',
         ];
         $successKey = $this->field($query, 'success');
+        $successMessages['email_pending'] = 'La demande de vérification a été enregistrée pour la nouvelle adresse. Votre ancienne adresse reste active jusqu’à confirmation.';
+        $emailErrorKey = $this->field($query, 'email_error');
+        $emailError = [
+            'invalid' => 'Saisissez une adresse e-mail valide.',
+            'exists' => 'Cette adresse e-mail est déjà utilisée.',
+            'unchanged' => 'Cette adresse est déjà votre adresse actuelle.',
+            'limited' => 'Trop de demandes de vérification. Réessayez dans quelques minutes.',
+            'delivery' => 'La nouvelle adresse est en attente, mais le lien n’a pas pu être envoyé. Vous pouvez renvoyer la demande.',
+        ][$emailErrorKey] ?? null;
 
         $this->renderPage(
             $user,
             ['full_name' => $user['full_name'], 'email' => $user['email']],
             [],
             [],
+            $emailError,
             null,
-            null,
-            $successMessages[$successKey] ?? null
+            $successMessages[$successKey] ?? ($this->field($query, 'email_pending') === '1' ? $successMessages['email_pending'] : null)
         );
     }
 
@@ -61,7 +70,7 @@ class ProfileController
         $data = $this->app->request()->data->getData();
         $values = [
             'full_name' => $this->field($data, 'full_name'),
-            'email' => strtolower($this->field($data, 'email')),
+            'email' => $user['email'],
         ];
         if (!$this->csrf->isValid($this->field($data, 'csrf_token', false))) {
             $this->app->response()->status(403);
@@ -227,6 +236,7 @@ class ProfileController
             'passwordFormError' => $passwordFormError,
             'success' => $success,
             'csrfToken' => $this->csrf->get(),
+            'emailStatus' => $this->auth->emailStatus($user['id']),
         ]);
     }
 

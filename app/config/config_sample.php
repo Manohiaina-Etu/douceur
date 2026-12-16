@@ -19,6 +19,8 @@ return [
         // Trailing slash is normalized at runtime (Config::baseUrl()).
         // Use '/' for app root, or a subpath like '/myapp' / '/myapp/'.
         'base_url' => '/',
+        // Public origin only; set APP_PUBLIC_URL on production deployments.
+        'public_url' => '',
         'timezone' => 'UTC',
     ],
     'database' => [
@@ -31,6 +33,15 @@ return [
         'password' => '',
         'file_path' => __DIR__ . '/../../database.sqlite',
         'charset' => 'utf8mb4',
+    ],
+    'mail' => [
+        'host' => '',
+        'port' => 587,
+        'username' => '',
+        'password' => '',
+        'encryption' => 'tls',
+        'from_address' => '',
+        'from_name' => 'Douceur',
     ],
     'session' => [
         'prefix' => 'flight_sess_',

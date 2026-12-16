@@ -1,0 +1,64 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Administration — Douceur{% endblock %}
+
+{% block body %}
+<section class="card access-card">
+    <p class="eyebrow">Votre espace Douceur</p>
+    <h1>Administration</h1>
+    <p class="muted">Gestion des rôles et suivi des événements sensibles.</p>
+    <p>Vous êtes connecté en tant que <strong>{{ user.full_name }}</strong> · rôle {{ user.role }}.</p>
+    <a class="button button-secondary" href="{{ base_url }}admin/journal">Consulter le journal d’audit</a>
+</section>
+
+{% if success %}
+    <p class="alert alert-success" role="status">{{ success }}</p>
+{% endif %}
+{% if error %}
+    <p class="alert alert-error" role="alert">{{ error }}</p>
+{% endif %}
+
+<section class="card">
+    <h2>Rôles des utilisateurs</h2>
+    <p class="muted">Chaque modification est enregistrée dans le journal d’audit. Votre propre rôle ne peut pas être modifié ici.</p>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Utilisateur</th>
+                    <th scope="col">Adresse e-mail</th>
+                    <th scope="col">État</th>
+                    <th scope="col">Rôle</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in users %}
+                    <tr>
+                        <td data-label="Utilisateur">{{ account.full_name }}</td>
+                        <td data-label="Adresse e-mail">{{ account.email }}</td>
+                        <td data-label="État">{{ account.is_active ? 'Actif' : 'Inactif' }}</td>
+                        <td data-label="Rôle">
+                            {% if account.id == user.id %}
+                                <strong>{{ account.role }}</strong> · votre compte
+                            {% else %}
+                                <form method="post" action="{{ base_url }}admin/users/{{ account.id }}/role">
+                                    <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+                                    <label for="role-{{ account.id }}">Rôle</label>
+                                    <select name="role" id="role-{{ account.id }}" required>
+                                        {% for roleOption in ['visitor', 'user', 'manager', 'admin'] %}
+                                            <option value="{{ roleOption }}"{% if account.role == roleOption %} selected{% endif %}>{{ roleOption }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button class="button-secondary" type="submit">Enregistrer</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4">Aucun utilisateur trouvé.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

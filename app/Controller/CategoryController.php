@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Category;
+use App\Model\AuditLog;
 use App\Utils\CsrfToken;
 use flight\database\SimplePdo;
 use flight\Engine;
+use LogicException;
 
 class CategoryController
 {
@@ -17,13 +19,21 @@ class CategoryController
     /** @var Category */
     private $categories;
 
+    /** @var SimplePdo */
+    private $db;
+
+    /** @var AuditLog */
+    private $auditLog;
+
     /** @var CsrfToken */
     private $csrf;
 
     public function __construct(Engine $app, SimplePdo $db, CsrfToken $csrf)
     {
         $this->app = $app;
+        $this->db = $db;
         $this->categories = new Category($db);
+        $this->auditLog = new AuditLog($db);
         $this->csrf = $csrf;
     }
 
@@ -210,7 +220,21 @@ class CategoryController
             return;
         }
 
-        $result = $this->categories->softDeleteActiveById((int) $id);
+        $categoryId = (int) $id;
+        $this->db->beginTransaction();
+        try {
+            $result = $this->categories->softDeleteActiveById($categoryId);
+            if ($result === 'deleted') {
+                $this->auditLog->recordDeletion($this->currentUserId(), 'category', $categoryId, false);
+                $this->db->commit();
+            } else {
+                $this->db->rollBack();
+            }
+        } catch (\Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+
         if ($result === 'not_found') {
             $this->renderNotFound();
             return;
@@ -267,7 +291,20 @@ class CategoryController
             return;
         }
 
-        $result = $this->categories->permanentlyDeleteDeletedById($categoryId);
+        $this->db->beginTransaction();
+        try {
+            $result = $this->categories->permanentlyDeleteDeletedById($categoryId);
+            if ($result === 'deleted') {
+                $this->auditLog->recordDeletion($this->currentUserId(), 'category', $categoryId, true);
+                $this->db->commit();
+            } else {
+                $this->db->rollBack();
+            }
+        } catch (\Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+
         if ($result === 'not_found') {
             $this->renderNotFound();
             return;
@@ -384,5 +421,14 @@ class CategoryController
     {
         $this->app->response()->status(404);
         $this->app->render('errors/404');
+    }
+
+    private function currentUserId(): int
+    {
+        $user = $this->app->get('auth.user');
+        if (!is_array($user) || !isset($user['id']) || !is_numeric($user['id'])) {
+            throw new LogicException('Authenticated user context is missing.');
+        }
+        return (int) $user['id'];
     }
 }

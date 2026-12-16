@@ -11,6 +11,7 @@
 use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Controller\AuthController;
+use App\Controller\EmailChangeController;
 use App\Controller\AccessController;
 use App\Controller\CustomerController;
 use App\Controller\CategoryController;
@@ -18,6 +19,7 @@ use App\Controller\ProductController;
 use App\Controller\OrderController;
 use App\Controller\ProfileController;
 use App\Controller\DashboardController;
+use App\Controller\AuditLogController;
 use App\Middleware\AuthenticatedMiddleware;
 use App\Middleware\ManagerRoleMiddleware;
 use App\Middleware\AdminRoleMiddleware;
@@ -39,6 +41,16 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/register', [AuthController::class, 'register']);
         $router->get('/login', [AuthController::class, 'showLogin']);
         $router->post('/login', [AuthController::class, 'login']);
+        $router->get('/forgot_password', [AuthController::class, 'showForgotPassword']);
+        $router->post('/forgot_password', [AuthController::class, 'requestPasswordReset']);
+        $router->get('/reset_password', [AuthController::class, 'showResetPassword']);
+        $router->post('/reset_password', [AuthController::class, 'resetPassword']);
+        $router->get('/verify-email', [AuthController::class, 'verifyEmail']);
+        $router->get('/verify-email/resend', [AuthController::class, 'showResendVerification']);
+        $router->post('/verify-email/resend', [AuthController::class, 'resendVerification']);
+        $router->post('/profile/email', [EmailChangeController::class, 'request'])
+            ->addMiddleware(AuthenticatedMiddleware::class);
+
         $router->post('/logout', [AuthController::class, 'logout'])
             ->addMiddleware(AuthenticatedMiddleware::class);
 
@@ -56,6 +68,16 @@ $router->group('', function (Router $router) use ($config) {
                 ManagerRoleMiddleware::class,
             ]);
         $router->get('/admin', [AccessController::class, 'administration'])
+            ->addMiddleware([
+                AuthenticatedMiddleware::class,
+                AdminRoleMiddleware::class,
+            ]);
+        $router->post('/admin/users/@id:[0-9]+/role', [AccessController::class, 'updateRole'])
+            ->addMiddleware([
+                AuthenticatedMiddleware::class,
+                AdminRoleMiddleware::class,
+            ]);
+        $router->get('/admin/journal', [AuditLogController::class, 'index'])
             ->addMiddleware([
                 AuthenticatedMiddleware::class,
                 AdminRoleMiddleware::class,

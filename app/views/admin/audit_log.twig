@@ -1,0 +1,101 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Journal d’audit — Douceur{% endblock %}
+
+{% block body %}
+<section class="card">
+    <p class="eyebrow">Administration</p>
+    <h1>Journal d’audit</h1>
+    <p class="muted">Événements de sécurité et opérations sensibles — {{ total }} entrée(s).</p>
+</section>
+
+{% if filterErrors %}
+    <div class="alert alert-error" role="alert">
+        {% for error in filterErrors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+{% endif %}
+
+<section class="card">
+    <h2>Filtrer les événements</h2>
+    <form method="get" action="{{ base_url }}admin/journal">
+        <div class="form-grid">
+            <label for="filter-action">Action
+                <select id="filter-action" name="action">
+                    <option value="">Toutes les actions</option>
+                    {% for action in actions %}
+                        <option value="{{ action }}"{% if filters.action == action %} selected{% endif %}>{{ action }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label for="filter-user">Utilisateur
+                <select id="filter-user" name="user_id">
+                    <option value="">Tous les utilisateurs</option>
+                    {% for account in users %}
+                        <option value="{{ account.id }}"{% if filters.user_id == account.id %} selected{% endif %}>
+                            {{ account.full_name }} — {{ account.email }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label for="filter-from">Du
+                <input id="filter-from" type="date" name="from_date" value="{{ filters.from_date }}">
+            </label>
+            <label for="filter-to">Au
+                <input id="filter-to" type="date" name="to_date" value="{{ filters.to_date }}">
+            </label>
+        </div>
+        <div class="access-actions">
+            <button type="submit">Appliquer les filtres</button>
+            <a class="button button-secondary" href="{{ base_url }}admin/journal">Effacer</a>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    {% if logs %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Utilisateur</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Cible</th>
+                        <th scope="col">Détails</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                        <tr>
+                            <td data-label="Date">{{ log.created_at }}</td>
+                            <td data-label="Utilisateur">
+                                {% if log.user_name %}
+                                    {{ log.user_name }} <span class="muted">({{ log.user_email }})</span>
+                                {% else %}
+                                    Compte indisponible
+                                {% endif %}
+                            </td>
+                            <td data-label="Action">{{ log.action }}</td>
+                            <td data-label="Cible">{{ log.entity_type }}{% if log.entity_id %} #{{ log.entity_id }}{% endif %}</td>
+                            <td data-label="Détails"><pre>{{ log.details ?: '—' }}</pre></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if totalPages > 1 %}
+            <nav class="pagination" aria-label="Pagination du journal">
+                {% if page > 1 %}
+                    <a href="{{ base_url }}admin/journal?{{ paginationQuery }}{% if paginationQuery %}&amp;{% else %}{% endif %}page={{ page - 1 }}">Précédent</a>
+                {% endif %}
+                <span>Page {{ page }} sur {{ totalPages }}</span>
+                {% if page < totalPages %}
+                    <a href="{{ base_url }}admin/journal?{{ paginationQuery }}{% if paginationQuery %}&amp;{% else %}{% endif %}page={{ page + 1 }}">Suivant</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <p>Aucun événement ne correspond à ces filtres.</p>
+    {% endif %}
+</section>
+{% endblock %}

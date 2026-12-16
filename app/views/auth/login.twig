@@ -26,5 +26,7 @@
         <input id="password" name="password" type="password" required autocomplete="current-password">
         <button type="submit">Se connecter <span aria-hidden="true">→</span></button>
     </form>
+    <p class="muted"><a href="{{ base_url }}forgot_password">Mot de passe oublié ?</a></p>
+    <p class="muted"><a href="{{ base_url }}verify-email/resend">Renvoyer le lien de vérification e-mail</a></p>
 </section>
 {% endblock %}

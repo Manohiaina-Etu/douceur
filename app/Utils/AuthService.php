@@ -50,7 +50,7 @@ final class AuthService
     public function authenticate(string $email, string $password): bool
     {
         $row = $this->db->fetchRow(
-            'SELECT id, password_hash, role, is_active FROM users WHERE email = ?',
+            'SELECT id, password_hash, role, is_active, email_verified_at FROM users WHERE email = ?',
             [$email]
         );
 
@@ -61,6 +61,7 @@ final class AuthService
         $user = $row->getData();
         $passwordHash = $user['password_hash'] ?? null;
         if ((int) ($user['is_active'] ?? 0) !== 1
+            || ($user['email_verified_at'] ?? null) === null
             || !in_array($user['role'] ?? null, ['user', 'manager', 'admin'], true)
             || !is_string($passwordHash)
             || !password_verify($password, $passwordHash)
@@ -85,7 +86,7 @@ final class AuthService
         }
 
         $row = $this->db->fetchRow(
-            'SELECT id, full_name, email, role, is_active FROM users WHERE id = ?',
+            'SELECT id, full_name, email, role, is_active, email_verified_at FROM users WHERE id = ?',
             [$userId]
         );
 
@@ -96,6 +97,7 @@ final class AuthService
 
         $user = $row->getData();
         if ((int) ($user['is_active'] ?? 0) !== 1
+            || ($user['email_verified_at'] ?? null) === null
             || !in_array($user['role'] ?? null, ['user', 'manager', 'admin'], true)
         ) {
             $this->session->delete('auth_user_id');
@@ -162,6 +164,25 @@ final class AuthService
         $this->session->regenerate(true);
 
         return 'changed';
+    }
+
+    /**
+     * @return array{email_verified_at:?string,pending_email:?string}|null
+     */
+    public function emailStatus(int $userId): ?array
+    {
+        $row = $this->db->fetchRow(
+            'SELECT email_verified_at, pending_email FROM users WHERE id = ?',
+            [$userId]
+        );
+        if ($row === null) {
+            return null;
+        }
+        $data = $row->getData();
+        return [
+            'email_verified_at' => $data['email_verified_at'] !== null ? (string) $data['email_verified_at'] : null,
+            'pending_email' => $data['pending_email'] !== null ? (string) $data['pending_email'] : null,
+        ];
     }
 
     public function logout(): void
