@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Model;
 
 use flight\database\SimplePdo;
-use RuntimeException;
+use InvalidArgumentException;
 
 /** Persistence operations for orders and their immutable unit-price snapshots. */
 class Order
@@ -132,7 +132,7 @@ class Order
         foreach ($lines as $line) {
             $insert->execute([$orderId, $line['quantity'], $line['product_id']]);
             if ($insert->rowCount() !== 1) {
-                throw new RuntimeException('Un produit sélectionné n’est plus disponible.');
+                throw new InvalidArgumentException('Produit invalide ou indisponible');
             }
         }
     }
