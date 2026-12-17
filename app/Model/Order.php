@@ -76,6 +76,80 @@ class Order
         return $this->normalizeRows($this->db->fetchAll('SELECT id, name, unit_price, stock_qty FROM products WHERE deleted_at IS NULL AND is_available = 1 ORDER BY name'));
     }
 
+    /**
+     * @param array<string,mixed> $data
+     * @return array<string,string>
+     */
+    public function valider(array $data, bool $strictIntegerTypes = false): array
+    {
+        $errors = [];
+        $customerId = $this->integerValue($data['customer_id'] ?? null, $strictIntegerTypes);
+        $customerIds = array_map('intval', array_column($this->customers(), 'id'));
+        if (!is_int($customerId) || $customerId < 1 || !in_array($customerId, $customerIds, true)) {
+            $errors['customer_id'] = 'Sélectionnez un client valide.';
+        }
+
+        $orderType = $data['order_type'] ?? null;
+        if (!is_string($orderType) || !in_array($orderType, ['boutique', 'commande_speciale'], true)) {
+            $errors['order_type'] = 'Type de commande invalide.';
+        }
+
+        $pickupDate = $data['pickup_date'] ?? null;
+        $date = is_string($pickupDate)
+            ? \DateTime::createFromFormat('!Y-m-d\TH:i', $pickupDate)
+            : false;
+        if ($date === false || $date->format('Y-m-d\TH:i') !== $pickupDate) {
+            $errors['pickup_date'] = 'Indiquez une date et une heure de retrait valides.';
+        }
+
+        $notes = $data['notes'] ?? null;
+        if ($notes !== null && !is_string($notes)) {
+            $errors['notes'] = 'Les notes doivent être du texte.';
+        }
+
+        $lines = $data['lines'] ?? null;
+        if (!is_array($lines) || count($lines) < 1 || count($lines) > 30 || array_values($lines) !== $lines) {
+            $errors['lines'] = 'Ajoutez entre 1 et 30 lignes de produits.';
+        } else {
+            $productIds = array_map('intval', array_column($this->products(), 'id'));
+            foreach ($lines as $index => $line) {
+                if (!is_array($line)) {
+                    $errors['product_id_' . $index] = 'Sélectionnez un produit valide.';
+                    $errors['quantity_' . $index] = 'Saisissez une quantité entière de 1 à 10 000.';
+                    continue;
+                }
+
+                $productId = $this->integerValue($line['product_id'] ?? null, $strictIntegerTypes);
+                if (!is_int($productId) || $productId < 1 || !in_array($productId, $productIds, true)) {
+                    $errors['product_id_' . $index] = 'Sélectionnez un produit valide.';
+                }
+
+                $quantity = $this->integerValue($line['quantity'] ?? null, $strictIntegerTypes);
+                if (!is_int($quantity) || $quantity < 1 || $quantity > 10000) {
+                    $errors['quantity_' . $index] = 'Saisissez une quantité entière de 1 à 10 000.';
+                }
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param mixed $value
+     * @return int|false
+     */
+    private function integerValue($value, bool $strictIntegerTypes)
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+        if ($strictIntegerTypes || !is_string($value)) {
+            return false;
+        }
+
+        return filter_var($value, FILTER_VALIDATE_INT);
+    }
+
     /** @param array<int,array{product_id:int,quantity:int}> $lines */
     public function create(int $customerId, int $userId, string $type, string $pickupDate, ?string $notes, array $lines): int
     {

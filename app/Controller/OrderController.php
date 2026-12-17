@@ -55,7 +55,7 @@ class OrderController
             return;
         }
         $values = $this->values($data);
-        $errors = $this->validate($values);
+        $errors = $this->orders->valider($values);
         if ($errors !== []) {
             $this->app->response()->status(422);
             $this->renderForm('Nouvelle commande', '/orders', $values, $errors, null);
@@ -123,7 +123,7 @@ class OrderController
             return;
         }
         $values = $this->values($data);
-        $errors = $this->validate($values);
+        $errors = $this->orders->valider($values);
         if ($errors !== []) {
             $this->app->response()->status(422);
             $this->renderForm('Modifier la commande #' . (int) $id, '/orders/' . (int) $id . '/update', $values, $errors, null);
@@ -176,36 +176,6 @@ class OrderController
             $lines[] = ['product_id' => is_scalar($id) ? trim((string) $id) : '', 'quantity' => isset($quantities[$index]) && is_scalar($quantities[$index]) ? trim((string) $quantities[$index]) : ''];
         }
         return ['customer_id' => $this->stringField($data, 'customer_id'), 'order_type' => $this->stringField($data, 'order_type'), 'pickup_date' => $this->stringField($data, 'pickup_date'), 'notes' => $this->stringField($data, 'notes'), 'lines' => $lines];
-    }
-
-    /** @param array{customer_id:string,order_type:string,pickup_date:string,notes:string,lines:array<int,array{product_id:string,quantity:string}>} $values
-     *  @return array<string,string>
-     */
-    private function validate(array $values): array
-    {
-        $errors = [];
-        $customerId = filter_var($values['customer_id'], FILTER_VALIDATE_INT);
-        $customerIds = array_map('intval', array_column($this->orders->customers(), 'id'));
-        if (!is_int($customerId) || !in_array($customerId, $customerIds, true)) $errors['customer_id'] = 'Sélectionnez un client valide.';
-        if (!in_array($values['order_type'], ['boutique', 'commande_speciale'], true)) $errors['order_type'] = 'Type de commande invalide.';
-        $date = \DateTime::createFromFormat('Y-m-d\TH:i', $values['pickup_date']);
-        if (!$date || $date->format('Y-m-d\TH:i') !== $values['pickup_date']) $errors['pickup_date'] = 'Indiquez une date et une heure de retrait valides.';
-        if (count($values['lines']) < 1 || count($values['lines']) > 30) {
-            $errors['lines'] = 'Ajoutez entre 1 et 30 lignes de produits.';
-        }
-        $productIds = array_map('intval', array_column($this->orders->products(), 'id'));
-        foreach ($values['lines'] as $index => $line) {
-            if (filter_var($line['product_id'], FILTER_VALIDATE_INT) === false
-                || !in_array((int) $line['product_id'], $productIds, true)
-            ) {
-                $errors['product_id_' . $index] = 'Sélectionnez un produit valide.';
-            }
-            $quantity = filter_var($line['quantity'], FILTER_VALIDATE_INT);
-            if (!is_int($quantity) || $quantity < 1 || $quantity > 10000) {
-                $errors['quantity_' . $index] = 'Saisissez une quantité entière de 1 à 10 000.';
-            }
-        }
-        return $errors;
     }
 
     /** @param array<int,array{product_id:string,quantity:string}> $lines

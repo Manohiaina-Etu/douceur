@@ -80,7 +80,7 @@ class CommandeControllerV1
                 $data['lines']
             );
         } catch (InvalidArgumentException $exception) {
-            $this->reponse->erreur($exception->getMessage(), 400);
+            $this->reponse->erreur('lines : ' . $exception->getMessage(), 400);
             return;
         }
 
@@ -125,7 +125,7 @@ class CommandeControllerV1
                 $data['lines']
             );
         } catch (InvalidArgumentException $exception) {
-            $this->reponse->erreur($exception->getMessage(), 400);
+            $this->reponse->erreur('lines : ' . $exception->getMessage(), 400);
             return;
         }
 
@@ -184,36 +184,20 @@ class CommandeControllerV1
             return null;
         }
 
-        $customerId = $data['customer_id'] ?? null;
-        if (!is_int($customerId) || $customerId < 1
-            || !$this->containsId($this->orders->customers(), $customerId)
-        ) {
-            $this->reponse->erreur('Client invalide', 400);
+        $errors = $this->orders->valider($data, true);
+        if ($errors !== []) {
+            $field = array_key_first($errors);
+            $this->reponse->erreur($field . ' : ' . $errors[$field], 400);
             return null;
         }
 
-        $orderType = $data['order_type'] ?? null;
-        if (!is_string($orderType) || !in_array($orderType, ['boutique', 'commande_speciale'], true)) {
-            $this->reponse->erreur('Type de commande invalide', 400);
-            return null;
-        }
-
-        $pickupDate = $data['pickup_date'] ?? null;
-        if (!is_string($pickupDate)) {
-            $this->reponse->erreur('Date de retrait invalide', 400);
-            return null;
-        }
-        $date = \DateTime::createFromFormat('!Y-m-d\TH:i', $pickupDate);
-        if ($date === false || $date->format('Y-m-d\TH:i') !== $pickupDate) {
-            $this->reponse->erreur('La date doit respecter le format AAAA-MM-JJTHH:MM', 400);
-            return null;
+        $customerId = filter_var($data['customer_id'], FILTER_VALIDATE_INT);
+        $date = \DateTime::createFromFormat('!Y-m-d\TH:i', (string) $data['pickup_date']);
+        if (!is_int($customerId) || $date === false || !is_string($data['order_type'])) {
+            throw new \LogicException('Validated order data could not be normalized.');
         }
 
         $notes = $data['notes'] ?? null;
-        if ($notes !== null && !is_string($notes)) {
-            $this->reponse->erreur('Notes invalides', 400);
-            return null;
-        }
         if (is_string($notes)) {
             $notes = trim($notes);
             if ($notes === '') {
@@ -221,57 +205,26 @@ class CommandeControllerV1
             }
         }
 
-        $lines = $data['lines'] ?? null;
-        if (!is_array($lines) || $lines === [] || count($lines) > 30 || array_values($lines) !== $lines) {
-            $this->reponse->erreur('Ajoutez entre 1 et 30 lignes de produits', 400);
-            return null;
-        }
-
-        $products = $this->orders->products();
         $normalizedLines = [];
-        foreach ($lines as $line) {
+        foreach ($data['lines'] as $line) {
             if (!is_array($line)) {
-                $this->reponse->erreur('Ligne de produit invalide', 400);
-                return null;
+                throw new \LogicException('Validated order lines could not be normalized.');
             }
-
-            $productId = $line['product_id'] ?? null;
-            $quantity = $line['quantity'] ?? null;
-            if (!is_int($productId) || $productId < 1
-                || !$this->containsId($products, $productId)
-            ) {
-                $this->reponse->erreur('Produit invalide ou indisponible', 400);
-                return null;
+            $productId = filter_var($line['product_id'], FILTER_VALIDATE_INT);
+            $quantity = filter_var($line['quantity'], FILTER_VALIDATE_INT);
+            if (!is_int($productId) || !is_int($quantity)) {
+                throw new \LogicException('Validated order line values could not be normalized.');
             }
-            if (!is_int($quantity) || $quantity < 1 || $quantity > 10000) {
-                $this->reponse->erreur('La quantité doit être un entier entre 1 et 10000', 400);
-                return null;
-            }
-
             $normalizedLines[] = ['product_id' => $productId, 'quantity' => $quantity];
         }
 
         return [
             'customer_id' => $customerId,
-            'order_type' => $orderType,
+            'order_type' => $data['order_type'],
             'pickup_date' => $date->format('Y-m-d H:i:s'),
             'notes' => $notes,
             'lines' => $normalizedLines,
         ];
-    }
-
-    /**
-     * @param array<int,array<string,mixed>> $records
-     */
-    private function containsId(array $records, int $id): bool
-    {
-        foreach ($records as $record) {
-            if (isset($record['id']) && (int) $record['id'] === $id) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
