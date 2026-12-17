@@ -18,6 +18,8 @@ use App\Utils\Config;
 use App\Utils\AuthService;
 use App\Utils\DatabaseFactory;
 use App\Utils\CsrfToken;
+use App\Utils\AccountEmailMailer;
+use App\Utils\UserRoleService;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -138,11 +140,13 @@ $substitutions = [
     Environment::class => $twig,
     Session::class => $session,
     CsrfToken::class => $csrf,
+    AccountEmailMailer::class => new AccountEmailMailer($config),
 ];
 
 if ($db instanceof SimplePdo) {
     $substitutions[SimplePdo::class] = $db;
     $substitutions[AuthService::class] = $auth;
+    $substitutions[UserRoleService::class] = new UserRoleService($db);
 }
 
 $container = $container->addRule('*', [
@@ -154,9 +158,11 @@ $container = $container->addRule(Config::class, ['shared' => true]);
 $container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
 $container = $container->addRule(CsrfToken::class, ['shared' => true]);
+$container = $container->addRule(AccountEmailMailer::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
     $container = $container->addRule(AuthService::class, ['shared' => true]);
+    $container = $container->addRule(UserRoleService::class, ['shared' => true]);
 }
 
 $app->registerContainerHandler(function ($class, $params) use ($container) {

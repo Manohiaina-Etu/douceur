@@ -37,10 +37,13 @@ composer check
 
 - `/` : accueil
 - `/register` et `/login` : création de compte et connexion
+- L’adresse e-mail doit être vérifiée avant la première connexion ; le renvoi du lien est disponible depuis la page de connexion.
+- `/forgot_password` : demande de réinitialisation du mot de passe par lien à usage unique
 - `/dashboard` : accès aux utilisateurs connectés
 - `/profile` : modification du profil et du mot de passe (connexion requise)
 - `/management` : accès aux gestionnaires et administrateurs
-- `/admin` : accès aux administrateurs
+- `/admin` : gestion des rôles, réservée aux administrateurs
+- `/admin/journal` : journal d’audit paginé avec filtres par action, utilisateur et dates, réservé aux administrateurs
 - `/customers` : liste paginée des clients (connexion requise)
 - `/products` : catalogue des produits (connexion requise)
 - `/categories` : catégories du catalogue (connexion requise)
@@ -58,11 +61,28 @@ L'archivage d'une catégorie est refusé tant qu'elle contient des produits acti
 
 Les migrations créent les tables métier ainsi que des données de démonstration. Après une migration réussie, tu peux créer ton propre compte à `/register`.
 
+### Journal d’audit
+
+La table `audit_logs` est déjà créée par les migrations SQLite et MySQL. Les événements suivants sont enregistrés :
+
+| Action | Justification |
+|---|---|
+| `LOGIN_FAILED` | Repérer les tentatives de connexion échouées ; seul un motif générique est conservé, sans adresse e-mail ni mot de passe. |
+| `SOFT_DELETE` | Conserver la trace des archivages de clients, produits et catégories. |
+| `PERMANENT_DELETE` | Tracer les suppressions définitives, qui sont irréversibles. |
+| `ROLE_CHANGED` | Identifier l’administrateur, le compte concerné et les rôles avant/après une modification de privilèges. |
+
+Les détails sont limités à des métadonnées nécessaires ; aucun mot de passe, jeton, cookie ou identifiant de connexion n’est écrit dans le journal. Les suppressions et changements de rôle ainsi que leur entrée d’audit sont exécutés dans une même transaction.
+
 ## Configuration
 
 La configuration locale est dans `app/config/config.php` (copiée depuis `app/config/config_sample.php`). Par défaut, la base SQLite est `database.sqlite`. Pour utiliser les variables d'environnement, copie `.env.example` vers `.env` puis adapte les valeurs ; ne committe jamais `.env` ni de secrets.
 
 En environnement Laragon, vérifie que la version PHP utilisée par le terminal inclut `pdo_sqlite`. Si tu modifies la configuration de la base, relance `php runway migrate`.
+
+Les demandes de réinitialisation sont simulées en développement : le lien est écrit dans `app/log/password-reset.log`. Pour les envois réels, configure `APP_PUBLIC_URL` et les paramètres `MAIL_*` dans `.env` avec un serveur SMTP. `APP_PUBLIC_URL` doit être l’origine publique absolue (HTTPS hors développement) ; ne mets jamais les identifiants SMTP dans les fichiers suivis par Git.
+
+La vérification d’adresse et le changement d’e-mail utilisent le même transport : en développement, les liens sont écrits dans `app/log/email-verification.log` ; dans les autres environnements, ils sont envoyés par SMTP. Les demandes de vérification sont limitées à trois par compte et par type sur quinze minutes.
 
 ---
 

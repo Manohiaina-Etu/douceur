@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Customer;
+use App\Model\AuditLog;
 use App\Utils\CsrfToken;
 use flight\database\SimplePdo;
 use flight\Engine;
+use LogicException;
 
 class CustomerController
 {
@@ -19,13 +21,21 @@ class CustomerController
     /** @var Customer */
     private $customers;
 
+    /** @var SimplePdo */
+    private $db;
+
+    /** @var AuditLog */
+    private $auditLog;
+
     /** @var CsrfToken */
     private $csrf;
 
     public function __construct(Engine $app, SimplePdo $db, CsrfToken $csrf)
     {
         $this->app = $app;
+        $this->db = $db;
         $this->customers = new Customer($db);
+        $this->auditLog = new AuditLog($db);
         $this->csrf = $csrf;
     }
 
@@ -232,7 +242,24 @@ class CustomerController
             return;
         }
 
-        if (!$this->customers->softDeleteActiveById((int) $id)) {
+        $customerId = (int) $id;
+        $this->db->beginTransaction();
+        try {
+            $deleted = $this->customers->softDeleteActiveById($customerId);
+            if ($deleted) {
+                $this->auditLog->recordDeletion($this->currentUserId(), 'customer', $customerId, false);
+            }
+            if ($deleted) {
+                $this->db->commit();
+            } else {
+                $this->db->rollBack();
+            }
+        } catch (\Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+
+        if (!$deleted) {
             $this->renderNotFound();
             return;
         }
@@ -293,7 +320,20 @@ class CustomerController
             return;
         }
 
-        $result = $this->customers->permanentlyDeleteDeletedById($customerId);
+        $this->db->beginTransaction();
+        try {
+            $result = $this->customers->permanentlyDeleteDeletedById($customerId);
+            if ($result === 'deleted') {
+                $this->auditLog->recordDeletion($this->currentUserId(), 'customer', $customerId, true);
+                $this->db->commit();
+            } else {
+                $this->db->rollBack();
+            }
+        } catch (\Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+
         if ($result === 'not_found') {
             $this->renderNotFound();
             return;
@@ -462,5 +502,14 @@ class CustomerController
     {
         $this->app->response()->status(404);
         $this->app->render('errors/404');
+    }
+
+    private function currentUserId(): int
+    {
+        $user = $this->app->get('auth.user');
+        if (!is_array($user) || !isset($user['id']) || !is_numeric($user['id'])) {
+            throw new LogicException('Authenticated user context is missing.');
+        }
+        return (int) $user['id'];
     }
 }

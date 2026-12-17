@@ -59,6 +59,13 @@ class PasswordResetTest extends TestCase
     public function testIssuedTokenIsStoredHashedAndCanOnlyBeUsedOnce(): void
     {
         $issued = $this->passwordReset->issue('client@example.com');
+        if ($issued['status'] !== 'created') {
+            self::fail('A password reset token should have been created.');
+        }
+        $token = $issued['token'];
+
+        $stored = $this->db->fetchRow('SELECT token_hash FROM password_reset_tokens WHERE user_id = 1');
+        self::assertNotNull($stored);
         self::assertSame('created', $issued['status']);
         self::assertArrayHasKey('token', $issued);
         $token = (string) $issued['token'];
@@ -72,6 +79,7 @@ class PasswordResetTest extends TestCase
         self::assertFalse($this->passwordReset->consume($token, 'AnotherPassword123'));
 
         $user = $this->db->fetchRow('SELECT password_hash FROM users WHERE id = 1');
+        self::assertNotNull($user);
         self::assertTrue(password_verify('NewPassword123', (string) $user->getData()['password_hash']));
     }
 
@@ -80,6 +88,31 @@ class PasswordResetTest extends TestCase
         $issued = $this->passwordReset->issue('unknown@example.com');
         self::assertSame('unknown', $issued['status']);
         self::assertArrayNotHasKey('token', $issued);
+        $count = $this->db->fetchRow(
+            'SELECT COUNT(*) AS total FROM password_reset_tokens WHERE user_id IS NOT NULL'
+        );
+        self::assertNotNull($count);
+        self::assertSame(0, (int) $count->getData()['total']);
+    }
+
+    public function testExpiredTokenCannotBeValidatedOrConsumed(): void
+    {
+        $issued = $this->passwordReset->issue('client@example.com');
+        if ($issued['status'] !== 'created') {
+            self::fail('A password reset token should have been created.');
+        }
+
+        $this->db->runQuery(
+            "UPDATE password_reset_tokens SET expires_at = datetime('now', '-1 minute') WHERE token_hash = ?",
+            [hash('sha256', $issued['token'])]
+        );
+
+        self::assertFalse($this->passwordReset->isValid($issued['token']));
+        self::assertFalse($this->passwordReset->consume($issued['token'], 'NewPassword123'));
+
+        $user = $this->db->fetchRow('SELECT password_hash FROM users WHERE id = 1');
+        self::assertNotNull($user);
+        self::assertTrue(password_verify('OldPassword123', (string) $user->getData()['password_hash']));
         self::assertSame(0, (int) $this->db->fetchRow(
             'SELECT COUNT(*) AS total FROM password_reset_tokens WHERE user_id IS NOT NULL'
         )->getData()['total']);

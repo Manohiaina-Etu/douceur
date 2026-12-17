@@ -35,14 +35,32 @@
 
         <div class="field">
             <label for="email">Adresse e-mail</label>
-            <input id="email" name="email" type="email" maxlength="254" required autocomplete="email"
-                value="{{ values.email }}" aria-describedby="{{ errors.email ? 'email_error' : '' }}">
+            <input id="email" type="email" maxlength="254" value="{{ values.email }}" readonly aria-readonly="true">
+            {% if emailStatus.email_verified_at %}
+                <p class="muted">Adresse vérifiée le {{ emailStatus.email_verified_at|date('d/m/Y à H:i') }}.</p>
+            {% else %}
+                <p class="field-error">Adresse e-mail non vérifiée.</p>
+            {% endif %}
+            {% if emailStatus.pending_email %}
+                <p class="muted">Nouvelle adresse en attente de confirmation : <strong>{{ emailStatus.pending_email }}</strong>. Votre adresse actuelle reste active.</p>
+            {% endif %}
             {% if errors.email %}
                 <p id="email_error" class="field-error" role="alert">{{ errors.email }}</p>
             {% endif %}
         </div>
 
         <button type="submit">Enregistrer les informations</button>
+    </form>
+
+    <h3>Changer l'adresse e-mail</h3>
+    <p class="muted">La nouvelle adresse ne remplacera l'adresse actuelle qu'après confirmation du lien envoyé.</p>
+    <form method="post" action="{{ base_url }}profile/email">
+        <input type="hidden" name="csrf_token" value="{{ csrfToken }}">
+        <div class="field">
+            <label for="new_email">Nouvelle adresse e-mail</label>
+            <input id="new_email" name="email" type="email" maxlength="254" required autocomplete="email">
+        </div>
+        <button type="submit">Envoyer le lien de vérification</button>
     </form>
 
     <hr class="section-divider">

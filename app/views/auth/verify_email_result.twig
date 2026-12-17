@@ -1,0 +1,11 @@
+{% extends 'layout.twig' %}
+{% block title %}Vérification de l'adresse e-mail · Douceur{% endblock %}
+{% block body %}
+<section class="card auth-card">
+    <p class="eyebrow">Vérification de l'adresse e-mail</p>
+    <h1>Vérification impossible</h1>
+    <p class="alert alert-error" role="alert">{{ message }}</p>
+    <p><a class="button" href="{{ base_url }}verify-email/resend">Demander un nouveau lien</a></p>
+    <p><a href="{{ base_url }}login">Retour à la connexion</a></p>
+</section>
+{% endblock %}

@@ -30,10 +30,17 @@ class ConfigTest extends TestCase
                 'env' => 'development',
                 'debug' => true,
                 'base_url' => '/',
+                'public_url' => '',
             ],
             'database' => [
                 'driver' => 'sqlite',
                 'host' => 'localhost',
+                'password' => '',
+            ],
+            'mail' => [
+                'host' => '',
+                'port' => 587,
+                'username' => '',
                 'password' => '',
             ],
         ];
@@ -41,8 +48,13 @@ class ConfigTest extends TestCase
         $env = [
             'APP_ENV' => 'production',
             'APP_DEBUG' => 'false',
+            'APP_PUBLIC_URL' => 'https://douceur.example',
             'DB_HOST' => 'db.internal',
             'DB_PASSWORD' => 'secret',
+            'MAIL_HOST' => 'smtp.example.test',
+            'MAIL_PORT' => '465',
+            'MAIL_USERNAME' => 'mailer',
+            'MAIL_PASSWORD' => 'mail-secret',
             'IGNORED_VAR' => 'nope',
         ];
 
@@ -51,8 +63,12 @@ class ConfigTest extends TestCase
 
         $this->assertSame('production', $config->env());
         $this->assertFalse($config->isDebug());
+        $this->assertSame('https://douceur.example', $config->get('app.public_url'));
         $this->assertSame('db.internal', $config->get('database.host'));
         $this->assertSame('secret', $config->get('database.password'));
+        $this->assertSame('smtp.example.test', $config->get('mail.host'));
+        $this->assertSame('465', $config->get('mail.port'));
+        $this->assertSame('mail-secret', $config->get('mail.password'));
         $this->assertSame('sqlite', $config->get('database.driver'));
         $this->assertArrayNotHasKey('IGNORED_VAR', $config->all());
     }

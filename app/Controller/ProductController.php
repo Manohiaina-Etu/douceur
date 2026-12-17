@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Category;
+use App\Model\AuditLog;
 use App\Model\Product;
 use App\Utils\CsrfToken;
 use flight\database\SimplePdo;
 use flight\Engine;
+use LogicException;
 
 class ProductController
 {
@@ -21,14 +23,22 @@ class ProductController
     /** @var Category */
     private $categories;
 
+    /** @var SimplePdo */
+    private $db;
+
+    /** @var AuditLog */
+    private $auditLog;
+
     /** @var CsrfToken */
     private $csrf;
 
     public function __construct(Engine $app, SimplePdo $db, CsrfToken $csrf)
     {
         $this->app = $app;
+        $this->db = $db;
         $this->products = new Product($db);
         $this->categories = new Category($db);
+        $this->auditLog = new AuditLog($db);
         $this->csrf = $csrf;
     }
 
@@ -255,7 +265,24 @@ class ProductController
             $this->app->halt(403, 'Requête refusée.', false);
             return;
         }
-        if (!$this->products->softDeleteActiveById((int) $id)) {
+        $productId = (int) $id;
+        $this->db->beginTransaction();
+        try {
+            $deleted = $this->products->softDeleteActiveById($productId);
+            if ($deleted) {
+                $this->auditLog->recordDeletion($this->currentUserId(), 'product', $productId, false);
+            }
+            if ($deleted) {
+                $this->db->commit();
+            } else {
+                $this->db->rollBack();
+            }
+        } catch (\Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+
+        if (!$deleted) {
             $this->renderNotFound();
             return;
         }
@@ -316,7 +343,20 @@ class ProductController
             return;
         }
 
-        $result = $this->products->permanentlyDeleteDeletedById($productId);
+        $this->db->beginTransaction();
+        try {
+            $result = $this->products->permanentlyDeleteDeletedById($productId);
+            if ($result === 'deleted') {
+                $this->auditLog->recordDeletion($this->currentUserId(), 'product', $productId, true);
+                $this->db->commit();
+            } else {
+                $this->db->rollBack();
+            }
+        } catch (\Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
+        }
+
         if ($result === 'not_found') {
             $this->renderNotFound();
             return;
@@ -626,5 +666,14 @@ class ProductController
         return is_array($user) && isset($user['role']) && is_string($user['role'])
             ? $user['role']
             : '';
+    }
+
+    private function currentUserId(): int
+    {
+        $user = $this->app->get('auth.user');
+        if (!is_array($user) || !isset($user['id']) || !is_numeric($user['id'])) {
+            throw new LogicException('Authenticated user context is missing.');
+        }
+        return (int) $user['id'];
     }
 }

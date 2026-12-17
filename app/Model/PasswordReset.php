@@ -20,6 +20,7 @@ class PasswordReset
     }
 
     /**
+     * @return array{status:'created',token:string}|array{status:'unknown'|'limited'}
      * @return array{status:string,token?:string}
      * status is created, unknown, or limited.
      */
