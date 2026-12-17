@@ -21,6 +21,7 @@ class PasswordReset
 
     /**
      * @return array{status:'created',token:string}|array{status:'unknown'|'limited'}
+     * @return array{status:string,token?:string}
      * status is created, unknown, or limited.
      */
     public function issue(string $email, int $limit = 3, int $windowMinutes = 15, int $validMinutes = 30): array

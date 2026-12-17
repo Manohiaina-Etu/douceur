@@ -12,6 +12,8 @@ use App\Model\PasswordReset;
 use App\Model\AuditLog;
 use App\Utils\EmailVerificationService;
 use App\Utils\AccountEmailMailer;
+use App\Utils\Config;
+use App\Model\PasswordReset;
 
 class AuthController
 {
@@ -43,6 +45,11 @@ class AuthController
         SimplePdo $db,
         AccountEmailMailer $emailMailer
     ) {
+    /** @var Config */
+    private $config;
+
+    public function __construct(Engine $app, AuthService $auth, CsrfToken $csrf, SimplePdo $db, Config $config)
+    {
         $this->app = $app;
         $this->auth = $auth;
         $this->csrf = $csrf;
@@ -50,6 +57,7 @@ class AuthController
         $this->emailVerification = new EmailVerificationService($db);
         $this->emailMailer = $emailMailer;
         $this->auditLog = new AuditLog($db);
+        $this->config = $config;
     }
 
     public function showRegister(): void
@@ -301,6 +309,11 @@ class AuthController
                 } catch (\RuntimeException $exception) {
                     error_log('Password reset email delivery failed: ' . $exception->getMessage());
                 }
+            if ($result['status'] === 'created' && isset($result['token'])
+                && $this->config->env() === 'development'
+            ) {
+                $link = $this->app->get('flight.base_url') . 'reset_password?token=' . rawurlencode($result['token']);
+                $this->writeResetLog($email, $link);
             }
         }
 
@@ -393,6 +406,24 @@ class AuthController
 
         $this->csrf->rotate();
         $this->app->redirect('/login?success=password_reset');
+    }
+
+    private function writeResetLog(string $email, string $link): void
+    {
+        $projectRoot = dirname(__DIR__, 2);
+        $logDirectory = $projectRoot . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'log';
+        if (!is_dir($logDirectory)) {
+            mkdir($logDirectory, 0700, true);
+        }
+        $entry = sprintf(
+            "[%s] Password reset requested for %s\\n%s\\n\\n",
+            date('Y-m-d H:i:s'),
+            $email,
+            $link
+        );
+        $path = $logDirectory . DIRECTORY_SEPARATOR . 'password-reset.log';
+        file_put_contents($path, $entry, FILE_APPEND | LOCK_EX);
+        @chmod($path, 0600);
     }
 
     public function logout(): void

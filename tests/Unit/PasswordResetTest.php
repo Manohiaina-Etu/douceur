@@ -66,6 +66,11 @@ class PasswordResetTest extends TestCase
 
         $stored = $this->db->fetchRow('SELECT token_hash FROM password_reset_tokens WHERE user_id = 1');
         self::assertNotNull($stored);
+        self::assertSame('created', $issued['status']);
+        self::assertArrayHasKey('token', $issued);
+        $token = (string) $issued['token'];
+
+        $stored = $this->db->fetchRow('SELECT token_hash FROM password_reset_tokens WHERE user_id = 1');
         self::assertNotSame($token, (string) $stored->getData()['token_hash']);
         self::assertTrue($this->passwordReset->isValid($token));
 
@@ -108,6 +113,9 @@ class PasswordResetTest extends TestCase
         $user = $this->db->fetchRow('SELECT password_hash FROM users WHERE id = 1');
         self::assertNotNull($user);
         self::assertTrue(password_verify('OldPassword123', (string) $user->getData()['password_hash']));
+        self::assertSame(0, (int) $this->db->fetchRow(
+            'SELECT COUNT(*) AS total FROM password_reset_tokens WHERE user_id IS NOT NULL'
+        )->getData()['total']);
     }
 
     public function testRequestsAreLimitedPerEmailWithinTheWindow(): void
