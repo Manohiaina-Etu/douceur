@@ -61,6 +61,15 @@ class Order
             'SELECT ol.*, p.name AS product_name FROM order_lines ol INNER JOIN products p ON p.id = ol.product_id WHERE ol.order_id = ? ORDER BY ol.id',
             [$id]
         );
+        $order['status_history'] = $this->normalizeRows($this->db->fetchAll(
+            'SELECT h.id, h.old_status, h.new_status, h.created_at,
+                    h.user_id, u.full_name AS user_name
+             FROM orders_status_history h
+             LEFT JOIN users u ON u.id = h.user_id
+             WHERE h.order_id = ?
+             ORDER BY h.created_at ASC, h.id ASC',
+            [$id]
+        ));
         return $order;
     }
 
@@ -86,6 +95,10 @@ class Order
             $orderId = (int) $this->db->lastInsertId();
             $this->replaceLines($orderId, $lines);
             $this->recalculate($orderId);
+            $this->db->prepare(
+                'INSERT INTO orders_status_history (order_id, old_status, new_status, user_id)
+                 VALUES (?, NULL, ?, ?)'
+            )->execute([$orderId, 'draft', $userId]);
             $this->db->commit();
             return $orderId;
         } catch (\Throwable $exception) {
@@ -147,17 +160,34 @@ class Order
         $allowed = $manager
             ? ['en_attente' => ['en_preparation', 'annulee'], 'en_preparation' => ['prete', 'annulee'], 'prete' => ['livree', 'annulee'], 'draft' => ['en_attente', 'annulee']]
             : ['draft' => ['annulee']];
-        $row = $this->db->fetchRow('SELECT status FROM orders WHERE id=?' . ($manager ? '' : ' AND user_id=?'), $manager ? [$id] : [$id, $userId]);
-        if ($row === null) {
-            return false;
+        $this->db->beginTransaction();
+        try {
+            $row = $this->db->fetchRow('SELECT status FROM orders WHERE id=?' . ($manager ? '' : ' AND user_id=?'), $manager ? [$id] : [$id, $userId]);
+            if ($row === null) {
+                $this->db->rollBack();
+                return false;
+            }
+            $current = (string) $row->getData()['status'];
+            if (!isset($allowed[$current]) || !in_array($status, $allowed[$current], true)) {
+                $this->db->rollBack();
+                return false;
+            }
+            $statement = $this->db->prepare('UPDATE orders SET status=? WHERE id=? AND status=?');
+            $statement->execute([$status, $id, $current]);
+            if ($statement->rowCount() !== 1) {
+                $this->db->rollBack();
+                return false;
+            }
+            $this->db->prepare(
+                'INSERT INTO orders_status_history (order_id, old_status, new_status, user_id)
+                 VALUES (?, ?, ?, ?)'
+            )->execute([$id, $current, $status, $userId]);
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $exception) {
+            $this->db->rollBack();
+            throw $exception;
         }
-        $current = (string) $row->getData()['status'];
-        if (!isset($allowed[$current]) || !in_array($status, $allowed[$current], true)) {
-            return false;
-        }
-        $statement = $this->db->prepare('UPDATE orders SET status=? WHERE id=? AND status=?');
-        $statement->execute([$status, $id, $current]);
-        return $statement->rowCount() === 1;
     }
 
     /**

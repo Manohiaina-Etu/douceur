@@ -61,6 +61,33 @@
     {% if order.notes %}
     <p><strong>Notes :</strong> {{ order.notes }}</p>
     {% endif %}
+    <h2 style="margin-top:32px">Historique des statuts</h2>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Ancien statut</th>
+                    <th>Nouveau statut</th>
+                    <th>Utilisateur</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for change in order.status_history %}
+                <tr>
+                    <td>{{ change.created_at|date('d/m/Y à H:i') }}</td>
+                    <td>{{ change.old_status ? change.old_status|replace({'_':' '})|title : 'Création' }}</td>
+                    <td>{{ change.new_status|replace({'_':' '})|title }}</td>
+                    <td>{{ change.user_name ?: 'Utilisateur supprimé' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4">Aucun changement de statut enregistré.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
     <div class="actions">
         <a class="button button-secondary" href="{{ base_url }}orders">Retour à la liste</a>
         {% if canEdit %}

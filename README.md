@@ -74,6 +74,23 @@ La table `audit_logs` est déjà créée par les migrations SQLite et MySQL. Les
 
 Les détails sont limités à des métadonnées nécessaires ; aucun mot de passe, jeton, cookie ou identifiant de connexion n’est écrit dans le journal. Les suppressions et changements de rôle ainsi que leur entrée d’audit sont exécutés dans une même transaction.
 
+### Historique des statuts des commandes
+
+Chaque création de commande conserve son statut initial `draft`. Chaque changement autorisé conserve l’ancien statut, le nouveau statut, l’utilisateur ayant réalisé l’opération et la date. L’historique apparaît chronologiquement sur la page de détail de la commande.
+
+Les transitions serveur acceptées sont :
+
+| Statut de départ | Statut suivant | Rôle autorisé |
+|---|---|---|
+| `draft` | `en_attente` | Gestionnaire ou administrateur |
+| `draft` | `annulee` | Créateur ou gestionnaire/administrateur |
+| `en_attente` | `en_preparation` | Gestionnaire ou administrateur |
+| `en_attente` | `annulee` | Gestionnaire ou administrateur |
+| `en_preparation` | `prete` | Gestionnaire ou administrateur |
+| `en_preparation` | `annulee` | Gestionnaire ou administrateur |
+| `prete` | `livree` | Gestionnaire ou administrateur |
+| `prete` | `annulee` | Gestionnaire ou administrateur |
+
 ## Configuration
 
 La configuration locale est dans `app/config/config.php` (copiée depuis `app/config/config_sample.php`). Par défaut, la base SQLite est `database.sqlite`. Pour utiliser les variables d'environnement, copie `.env.example` vers `.env` puis adapte les valeurs ; ne committe jamais `.env` ni de secrets.
